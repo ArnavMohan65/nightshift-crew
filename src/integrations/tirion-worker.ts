@@ -213,7 +213,7 @@ export class TirionCliWorker implements TirionWorkerPort {
 
   async scanSecrets(worktreeDir: string): Promise<{ clean: boolean; output: string }> {
     const env = buildVortexEnv(this.config);
-    const result = await runSubprocess(this.config.tirionBin, ["secrets"], {
+    const result = await runSubprocess(this.config.tirionBin, ["secrets", "scan", "."], {
       cwd: worktreeDir,
       env,
       timeoutMs: 30_000

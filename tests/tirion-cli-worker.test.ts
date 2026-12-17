@@ -28,7 +28,7 @@ function createFakeTirionBin(rootDir: string): string {
       '  echo \'{"ready":false}\'',
       "  exit 1",
       "fi",
-      'if [ "$1" = "secrets" ]; then',
+      'if [ "$1" = "secrets" ] && [ "$2" = "scan" ]; then',
       '  echo "0 secrets detected"',
       "  exit 0",
       "fi",
