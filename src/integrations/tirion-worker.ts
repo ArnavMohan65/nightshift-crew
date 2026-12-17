@@ -32,11 +32,14 @@ function buildVortexEnv(config: NightShiftConfig): NodeJS.ProcessEnv {
   if (config.sonarToken && config.sonarProjectKey) {
     env.TIRION_VORTEX_TOKEN = config.sonarToken;
     env.TIRION_VORTEX_PROJECT = config.sonarProjectKey;
+    env.SONARQUBE_TOKEN = config.sonarToken;
     if (config.sonarOrganization) {
       env.TIRION_VORTEX_CLOUD = config.sonarCloudRegion;
       env.TIRION_VORTEX_ORGANIZATION = config.sonarOrganization;
+      env.SONARQUBE_ORG = config.sonarOrganization;
     } else {
       env.TIRION_VORTEX_SERVER_URL = config.sonarBaseUrl;
+      env.SONARQUBE_URL = config.sonarBaseUrl;
     }
   }
   return env;
@@ -251,9 +254,14 @@ export class TirionCliWorker implements TirionWorkerPort {
     const env = buildVortexEnv(this.config);
     const vortexEnabled = Boolean(env.TIRION_VORTEX_TOKEN && env.TIRION_VORTEX_PROJECT);
 
-    const args = [
-      "-C",
-      params.worktreeDir,
+    const args = ["-C", params.worktreeDir];
+    if (this.config.tirionProviderProfile) {
+      args.push("--build-provider-profile", this.config.tirionProviderProfile);
+    }
+    if (this.config.tirionBaseModel) {
+      args.push("--build-base-model", this.config.tirionBaseModel);
+    }
+    args.push(
       "--mode",
       this.config.tirionMode,
       "--prompt-permission-mode",
@@ -267,7 +275,7 @@ export class TirionCliWorker implements TirionWorkerPort {
       "--ephemeral",
       "--prompt",
       prompt
-    ];
+    );
 
     const stream = fs.createWriteStream(jsonlLogPath, { flags: "w" });
     const output = await runSubprocess(this.config.tirionBin, args, {

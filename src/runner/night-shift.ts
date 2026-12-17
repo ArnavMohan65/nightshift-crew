@@ -14,6 +14,7 @@ import { rankIssuesForRemediation } from "../guardrails/policy.js";
 import { GitWorktreeManager, type GitWorkspacePort } from "../integrations/git-workspace.js";
 import { SonarQubeClient, type SonarQubePort } from "../integrations/sonarqube.js";
 import { TirionCliWorker, type TirionWorkerPort } from "../integrations/tirion-worker.js";
+import { RemediationMemory } from "../persistence/remediation-memory.js";
 import { generateShiftId, ShiftStore } from "../persistence/shift-store.js";
 import { generateMorningReport, writeMorningReportFiles } from "../reporting/morning-report.js";
 import type { IssueExecutionRecord, ShiftState, SonarIssue } from "../types.js";
@@ -139,6 +140,7 @@ async function executeSingleIssue(params: {
   workflow: ReturnType<typeof createRemediationWorkflow>;
   checkpointer: WorkflowCheckpointer;
   store: ShiftStore;
+  memory: RemediationMemory;
   state: ShiftState;
   config: NightShiftConfig;
   issue: SonarIssue;
@@ -148,6 +150,17 @@ async function executeSingleIssue(params: {
   const existing = params.state.issues[params.issue.key];
   const record = existing ?? createIssueRecord(params.issue, params.threadId);
   params.store.recordIssue(params.state, record);
+
+  const priorLessons = await params.memory.recallLessonsForIssue(params.issue);
+  if (priorLessons.length > 0) {
+    params.store.log(
+      "INFO",
+      "memory_recall",
+      `Recalled ${priorLessons.length} prior remediation lesson(s) from Omega FileMemoryStore.`,
+      { lessonCount: priorLessons.length },
+      { issueKey: params.issue.key, threadId: params.threadId }
+    );
+  }
 
   const payload = buildWorkflowRunPayload({
     shiftId: params.state.shiftId,
@@ -197,6 +210,7 @@ async function executeSingleIssue(params: {
     completedAt
   };
   params.store.recordIssue(params.state, updated);
+  await params.memory.recordOutcomeLesson(updated).catch(() => undefined);
 }
 
 export async function runNightShift(
@@ -241,6 +255,7 @@ export async function runNightShift(
     providers: [provider],
     agents: [agents.triagePlanner, agents.securityVerifier, agents.morningReporter]
   });
+  const memory = new RemediationMemory(config.stateDir, state.projectKey);
 
   const workflow = createRemediationWorkflow({
     config,
@@ -293,6 +308,7 @@ export async function runNightShift(
           workflow,
           checkpointer,
           store,
+          memory,
           state,
           config,
           issue: resumedIssue,
@@ -361,6 +377,7 @@ export async function runNightShift(
             workflow,
             checkpointer,
             store,
+            memory,
             state,
             config,
             issue: nextIssue,

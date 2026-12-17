@@ -92,8 +92,9 @@ npm run nightshift -- resume shift-demo-01
 |---|---|
 | `npm run doctor` | Checks Node, Git, `gh`, `tirion`, `tirion vortex status`, env vars, and SonarQube Cloud |
 | `npm run diagram` | Exports the live Omega `workflowToMermaid` diagram |
-| `npm run test:coverage` | Runs unit, integration, retry-loop, escalation, and pull-the-plug recovery tests with lcov |
-| `npm run nightshift -- status <shiftId>` | Prints durable JSON shift state |
+| `npm run test:coverage` | Runs unit, integration, retry-loop, escalation, cron, memory, and pull-the-plug recovery tests with lcov |
+| `npm run nightshift -- schedule --cron "0 2 * * *"` | Runs automated nightly shifts on a recurring UTC cron schedule (Omega Recipe 41) |
+| `npm run nightshift -- status <shiftId>` | Prints safe non-sensitive durable shift summary |
 | `npm run nightshift -- report <shiftId>` | Regenerates `runs/<shiftId>/MORNING_REPORT.md` |
 
 ---

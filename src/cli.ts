@@ -11,6 +11,8 @@ import { TirionCliWorker } from "./integrations/tirion-worker.js";
 import { ShiftStore } from "./persistence/shift-store.js";
 import { generateMorningReport, writeMorningReportFiles } from "./reporting/morning-report.js";
 import { runNightShift } from "./runner/night-shift.js";
+import { runNightlySchedule } from "./scheduler/cron.js";
+import type { ShiftState } from "./types.js";
 import { createRemediationWorkflow, renderWorkflowDiagram } from "./workflow/remediation-workflow.js";
 
 const execFileAsync = promisify(execFile);
@@ -156,16 +158,47 @@ function runDiagram(overrides: ConfigOverrides): void {
   }
 }
 
+function formatSafeShiftSummary(state: ShiftState): Record<string, unknown> {
+  const issues = Object.values(state.issues).map((item) => ({
+    issueKey: item.issueKey,
+    rule: item.rule,
+    severity: item.severity,
+    type: item.type,
+    status: item.status,
+    attempts: item.attempts,
+    branchName: item.branchName,
+    prUrl: item.prUrl
+  }));
+  return {
+    shiftId: state.shiftId,
+    status: state.status,
+    projectKey: state.projectKey,
+    startedAt: state.startedAt,
+    updatedAt: state.updatedAt,
+    endedAt: state.endedAt,
+    cyclesCompleted: state.cyclesCompleted,
+    totalTirionInvocations: state.totalTirionInvocations,
+    totalTestsRun: state.totalTestsRun,
+    crashRecoveryCount: state.crashRecoveries.length,
+    issues
+  };
+}
+
 function runStatus(shiftId: string, overrides: ConfigOverrides): void {
   const config = loadConfig(overrides);
-  const statePath = path.join(config.runsDir, shiftId, "state.json");
-  if (!fs.existsSync(statePath)) {
-    console.error(`Shift '${shiftId}' not found at ${statePath}`);
+  const store = new ShiftStore(config.runsDir, config.stateDir, shiftId);
+  if (!store.exists()) {
+    console.error(`Shift '${shiftId}' not found.`);
     process.exitCode = 1;
     return;
   }
-  const state = JSON.parse(fs.readFileSync(statePath, "utf8")) as Record<string, unknown>;
-  console.log(JSON.stringify(state, null, 2));
+  const { state } = store.loadOrCreate({
+    projectKey: config.sonarProjectKey,
+    targetRepoPath: config.targetRepoPath,
+    model: config.model,
+    dryRun: config.dryRun
+  });
+  console.log(JSON.stringify(formatSafeShiftSummary(state), null, 2));
 }
 
 function runRegenerateReport(shiftId: string, overrides: ConfigOverrides): void {
@@ -195,12 +228,16 @@ function printHelp(): void {
       "Commands:",
       "  run [options]             Start a new overnight remediation shift",
       "  resume <shiftId> [opts]   Resume an interrupted shift from Omega SQLite checkpoints",
+      "  schedule [options]        Run shifts automatically on a recurring UTC cron schedule (Recipe 41)",
       "  status <shiftId>          Inspect durable state for a shift",
       "  report <shiftId>          Regenerate MORNING_REPORT.md for a shift",
       "  doctor                    Verify Tirion, Vortex, Omega, GitHub, and SonarQube setup",
       "  diagram                   Export the live Omega workflow graph as Mermaid",
       "",
       "Options:",
+      "  --cron <expr>             5-field UTC cron expression for schedule (default: '0 2 * * *')",
+      "  --run-now                 Execute first scheduled shift immediately before waiting",
+      "  --max-runs <n>            Maximum scheduled shifts to execute",
       "  --target-repo <path>      Target git repository path",
       "  --project-key <key>       SonarQube Cloud project key",
       "  --organization <org>      SonarQube Cloud organization",
@@ -244,6 +281,54 @@ async function main(): Promise<void> {
         return;
       }
       runRegenerateReport(shiftId, overrides);
+      return;
+    }
+    case "schedule": {
+      const config = loadConfig(overrides);
+      const cronExpression =
+        typeof parsed.flags.cron === "string" ? parsed.flags.cron : "0 2 * * *";
+      const runImmediately = parsed.flags["run-now"] === true;
+      const maxRuns =
+        typeof parsed.flags["max-runs"] === "string"
+          ? Number(parsed.flags["max-runs"])
+          : undefined;
+      const maxCycles =
+        typeof parsed.flags["max-cycles"] === "string"
+          ? Number(parsed.flags["max-cycles"])
+          : undefined;
+
+      const controller = new AbortController();
+      const handleSignal = (sig: NodeJS.Signals): void => {
+        console.error(`\nReceived ${sig} — stopping nightly scheduler cleanly...`);
+        controller.abort();
+      };
+      process.once("SIGINT", handleSignal);
+      process.once("SIGTERM", handleSignal);
+
+      const completedRuns = await runNightlySchedule({
+        cronExpression,
+        maxRuns,
+        runImmediately,
+        signal: controller.signal,
+        onScheduledWait: (nextRunAt, waitMs) => {
+          console.log(
+            `Next scheduled night shift at ${nextRunAt.toISOString()} (sleeping ${Math.round(waitMs / 60_000)}m)`
+          );
+        },
+        onExecute: async (runNumber, scheduledFor) => {
+          console.log(
+            `Launching scheduled shift #${runNumber} (${scheduledFor.toISOString()})...`
+          );
+          const result = await runNightShift(config, {
+            maxCycles,
+            signal: controller.signal
+          });
+          console.log(
+            `Scheduled shift #${runNumber} (${result.shiftId}) finished: ${result.morningReportPath}`
+          );
+        }
+      });
+      console.log(`Nightly scheduler exited cleanly after ${completedRuns} shift(s).`);
       return;
     }
     case "run":

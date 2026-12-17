@@ -89,7 +89,11 @@ export class SonarQubeClient implements SonarQubePort {
   private readonly fetchFn: typeof fetch;
 
   constructor(options: SonarClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    let normalized = options.baseUrl;
+    while (normalized.endsWith("/")) {
+      normalized = normalized.slice(0, -1);
+    }
+    this.baseUrl = normalized;
     this.token = options.token;
     this.organization = options.organization;
     this.fetchFn = options.fetchFn ?? fetch;

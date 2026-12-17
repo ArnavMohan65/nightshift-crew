@@ -25,6 +25,8 @@ export const NightShiftConfigSchema = z.object({
   targetBaseBranch: z.string().min(1).default("main"),
   targetTestCommand: z.string().min(1).default("npm test"),
   tirionBin: z.string().min(1).default("tirion"),
+  tirionProviderProfile: z.string().optional(),
+  tirionBaseModel: z.string().optional(),
   tirionTimeoutSeconds: z.number().int().min(30).max(1800).default(300),
   tirionMode: z.enum(["build", "plan", "ask"]).default("build"),
   durationMinutes: z.number().min(0.1).max(1440).default(360),
@@ -72,6 +74,33 @@ export interface ConfigOverrides {
   runsDir?: string;
   stateDir?: string;
   tirionBin?: string;
+  tirionProviderProfile?: string;
+  tirionBaseModel?: string;
+}
+
+function inferTirionDefaults(modelSpec: string): { profile?: string; baseModel?: string } {
+  const colonIdx = modelSpec.indexOf(":");
+  if (colonIdx <= 0) {
+    return {};
+  }
+  const vendor = modelSpec.slice(0, colonIdx).toLowerCase();
+  const model = modelSpec.slice(colonIdx + 1);
+  if (!model) {
+    return {};
+  }
+  const profileMap: Record<string, string> = {
+    gemini: "google",
+    google: "google",
+    openai: "openai",
+    anthropic: "anthropic",
+    claude: "anthropic",
+    openrouter: "openrouter",
+    groq: "groq"
+  };
+  return {
+    profile: profileMap[vendor],
+    baseModel: model
+  };
 }
 
 export function loadConfig(
@@ -89,8 +118,11 @@ export function loadConfig(
   const defaultSonarBaseUrl =
     cloudRegion === "us" ? "https://sonarqube.us" : "https://sonarcloud.io";
 
+  const resolvedModel = overrides.model ?? env.OMEGA_MODEL ?? "gemini:gemini-2.5-flash";
+  const inferredTirion = inferTirionDefaults(resolvedModel);
+
   return NightShiftConfigSchema.parse({
-    model: overrides.model ?? env.OMEGA_MODEL ?? "gemini:gemini-2.5-flash",
+    model: resolvedModel,
     geminiApiKey: env.GEMINI_API_KEY ?? env.GOOGLE_API_KEY,
     sonarToken: env.SONAR_TOKEN ?? env.TIRION_VORTEX_TOKEN,
     sonarCloudRegion: cloudRegion,
@@ -101,6 +133,12 @@ export function loadConfig(
     targetBaseBranch: env.TARGET_BASE_BRANCH ?? "main",
     targetTestCommand: env.TARGET_TEST_COMMAND ?? "npm test",
     tirionBin: overrides.tirionBin ?? env.TIRION_BIN ?? "tirion",
+    tirionProviderProfile:
+      overrides.tirionProviderProfile ??
+      env.TIRION_BUILD_PROVIDER_PROFILE ??
+      inferredTirion.profile,
+    tirionBaseModel:
+      overrides.tirionBaseModel ?? env.TIRION_BUILD_BASE_MODEL ?? inferredTirion.baseModel,
     tirionTimeoutSeconds: parseNumberEnv(env.TIRION_TIMEOUT_SECONDS, 300),
     tirionMode:
       env.TIRION_MODE === "plan" || env.TIRION_MODE === "ask" ? env.TIRION_MODE : "build",

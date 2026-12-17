@@ -65,10 +65,25 @@ export interface RemediationWorkflowResult {
   escalationReason?: string;
 }
 
+function stripCodeFence(text: string): string {
+  const openFence = text.indexOf("```");
+  if (openFence === -1) {
+    return text;
+  }
+  const lineEnd = text.indexOf("\n", openFence + 3);
+  if (lineEnd === -1) {
+    return text;
+  }
+  const closeFence = text.indexOf("```", lineEnd + 1);
+  if (closeFence === -1) {
+    return text;
+  }
+  return text.slice(lineEnd + 1, closeFence).trim();
+}
+
 function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
-  const candidate = fenced?.[1]?.trim() ?? trimmed;
+  const candidate = stripCodeFence(trimmed);
   const firstBrace = candidate.indexOf("{");
   const lastBrace = candidate.lastIndexOf("}");
   if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
