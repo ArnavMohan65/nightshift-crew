@@ -1,0 +1,31 @@
+{
+  "name": "nightshift-crew",
+  "version": "1.0.0",
+  "description": "SonarShift: Overnight autonomous SonarQube & security remediation crew powered by Future AGI Omega and Sonar Tirion.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "nightshift": "tsx src/cli.ts",
+    "diagram": "tsx src/cli.ts diagram",
+    "doctor": "tsx src/cli.ts doctor"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.4.2",
+    "dotenv": "^17.4.2",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "@vitest/coverage-v8": "^4.1.4",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.4"
+  }
+}

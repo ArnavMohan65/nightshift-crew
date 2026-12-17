@@ -1,0 +1,296 @@
+import { execFile } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import { createCrewAgents } from "./agents/crew-agents.js";
+import { loadConfig, type ConfigOverrides } from "./config.js";
+import { GitWorktreeManager } from "./integrations/git-workspace.js";
+import { SonarQubeClient } from "./integrations/sonarqube.js";
+import { TirionCliWorker } from "./integrations/tirion-worker.js";
+import { ShiftStore } from "./persistence/shift-store.js";
+import { generateMorningReport, writeMorningReportFiles } from "./reporting/morning-report.js";
+import { runNightShift } from "./runner/night-shift.js";
+import { createRemediationWorkflow, renderWorkflowDiagram } from "./workflow/remediation-workflow.js";
+
+const execFileAsync = promisify(execFile);
+
+interface ParsedCliArgs {
+  command: string;
+  positional: string[];
+  flags: Record<string, string | boolean>;
+}
+
+function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
+  const command = argv[0] ?? "help";
+  const positional: string[] = [];
+  const flags: Record<string, string | boolean> = {};
+
+  for (let i = 1; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (!token) {
+      continue;
+    }
+    if (token.startsWith("--")) {
+      const eqIdx = token.indexOf("=");
+      if (eqIdx > 2) {
+        flags[token.slice(2, eqIdx)] = token.slice(eqIdx + 1);
+      } else {
+        const key = token.slice(2);
+        const next = argv[i + 1];
+        if (next && !next.startsWith("--")) {
+          flags[key] = next;
+          i += 1;
+        } else {
+          flags[key] = true;
+        }
+      }
+    } else {
+      positional.push(token);
+    }
+  }
+
+  return { command, positional, flags };
+}
+
+function buildOverrides(flags: Record<string, string | boolean>): ConfigOverrides {
+  const overrides: ConfigOverrides = {};
+  if (typeof flags["target-repo"] === "string") {
+    overrides.targetRepoPath = flags["target-repo"];
+  }
+  if (typeof flags["project-key"] === "string") {
+    overrides.sonarProjectKey = flags["project-key"];
+  }
+  if (typeof flags.organization === "string") {
+    overrides.sonarOrganization = flags.organization;
+  }
+  if (typeof flags.model === "string") {
+    overrides.model = flags.model;
+  }
+  if (typeof flags["duration-minutes"] === "string") {
+    overrides.durationMinutes = Number(flags["duration-minutes"]);
+  }
+  if (typeof flags["poll-seconds"] === "string") {
+    overrides.pollIntervalSeconds = Number(flags["poll-seconds"]);
+  }
+  if (typeof flags["max-prs"] === "string") {
+    overrides.maxPrsPerShift = Number(flags["max-prs"]);
+  }
+  if (flags["dry-run"] === true) {
+    overrides.dryRun = true;
+  }
+  if (flags["no-pr"] === true) {
+    overrides.createPullRequests = false;
+  }
+  return overrides;
+}
+
+async function checkBinary(bin: string, args: readonly string[]): Promise<{ ok: boolean; detail: string }> {
+  try {
+    const { stdout } = await execFileAsync(bin, [...args], { timeout: 10_000 });
+    return { ok: true, detail: stdout.trim().split("\n")[0] ?? "installed" };
+  } catch (error) {
+    return {
+      ok: false,
+      detail: error instanceof Error ? error.message : String(error)
+    };
+  }
+}
+
+async function runDoctor(overrides: ConfigOverrides): Promise<void> {
+  const config = loadConfig(overrides);
+  const tirionBin = config.tirionBin;
+
+  const [nodeCheck, gitCheck, ghCheck, tirionCheck] = await Promise.all([
+    checkBinary("node", ["-v"]),
+    checkBinary("git", ["--version"]),
+    checkBinary("gh", ["--version"]),
+    checkBinary(tirionBin, ["--version"])
+  ]);
+
+  const git = new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
+  const tirion = new TirionCliWorker(config, async (dir) => {
+    const stats = await git.inspectDiff(dir);
+    return { changedFiles: stats.changedFiles, added: stats.added, deleted: stats.deleted };
+  });
+  const vortexCheck = await tirion.checkVortexStatus(config.targetRepoPath);
+
+  console.log("SonarShift Doctor");
+  console.log("-----------------");
+  console.log(`[${nodeCheck.ok ? "OK" : "FAIL"}] node: ${nodeCheck.detail}`);
+  console.log(`[${gitCheck.ok ? "OK" : "FAIL"}] git: ${gitCheck.detail}`);
+  console.log(`[${ghCheck.ok ? "OK" : "WARN"}] gh: ${ghCheck.detail}`);
+  console.log(`[${tirionCheck.ok ? "OK" : "FAIL"}] tirion: ${tirionCheck.detail}`);
+  console.log(`[${vortexCheck.ready ? "OK" : "WARN"}] tirion vortex: ${vortexCheck.detail}`);
+  console.log(`[${config.geminiApiKey ? "OK" : "WARN"}] GEMINI_API_KEY: ${config.geminiApiKey ? "configured" : "missing"}`);
+  console.log(`[${config.sonarToken ? "OK" : "WARN"}] SONAR_TOKEN: ${config.sonarToken ? "configured" : "missing"}`);
+
+  if (config.sonarProjectKey) {
+    const sonar = new SonarQubeClient({
+      baseUrl: config.sonarBaseUrl,
+      token: config.sonarToken,
+      organization: config.sonarOrganization || undefined
+    });
+    const sonarCheck = await sonar.healthCheck(config.sonarProjectKey);
+    console.log(`[${sonarCheck.ok ? "OK" : "WARN"}] SonarQube Cloud: ${sonarCheck.detail}`);
+  } else {
+    console.log("[WARN] SonarQube Cloud: SONAR_PROJECT_KEY not configured");
+  }
+}
+
+function runDiagram(overrides: ConfigOverrides): void {
+  const config = loadConfig(overrides);
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-diagram-"));
+  try {
+    const store = new ShiftStore(tmpRoot, tmpRoot, "diagram-preview");
+    const git = new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, tmpRoot);
+    const tirion = new TirionCliWorker(config, async (dir) => {
+      const stats = await git.inspectDiff(dir);
+      return { changedFiles: stats.changedFiles, added: stats.added, deleted: stats.deleted };
+    });
+    const agents = createCrewAgents(config.model);
+    const workflow = createRemediationWorkflow({ config, agents, git, tirion, store });
+    console.log(renderWorkflowDiagram(workflow));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+}
+
+function runStatus(shiftId: string, overrides: ConfigOverrides): void {
+  const config = loadConfig(overrides);
+  const statePath = path.join(config.runsDir, shiftId, "state.json");
+  if (!fs.existsSync(statePath)) {
+    console.error(`Shift '${shiftId}' not found at ${statePath}`);
+    process.exitCode = 1;
+    return;
+  }
+  const state = JSON.parse(fs.readFileSync(statePath, "utf8")) as Record<string, unknown>;
+  console.log(JSON.stringify(state, null, 2));
+}
+
+function runRegenerateReport(shiftId: string, overrides: ConfigOverrides): void {
+  const config = loadConfig(overrides);
+  const store = new ShiftStore(config.runsDir, config.stateDir, shiftId);
+  if (!store.exists()) {
+    console.error(`Shift '${shiftId}' not found.`);
+    process.exitCode = 1;
+    return;
+  }
+  const { state } = store.loadOrCreate({
+    projectKey: config.sonarProjectKey,
+    targetRepoPath: config.targetRepoPath,
+    model: config.model,
+    dryRun: config.dryRun
+  });
+  const report = generateMorningReport(state);
+  writeMorningReportFiles(store.morningReportPath, store.morningReportJsonPath, report);
+  console.log(`Morning Report written to ${store.morningReportPath}`);
+}
+
+function printHelp(): void {
+  console.log(
+    [
+      "SonarShift — Overnight SonarQube & Security Remediation Crew",
+      "",
+      "Commands:",
+      "  run [options]             Start a new overnight remediation shift",
+      "  resume <shiftId> [opts]   Resume an interrupted shift from Omega SQLite checkpoints",
+      "  status <shiftId>          Inspect durable state for a shift",
+      "  report <shiftId>          Regenerate MORNING_REPORT.md for a shift",
+      "  doctor                    Verify Tirion, Vortex, Omega, GitHub, and SonarQube setup",
+      "  diagram                   Export the live Omega workflow graph as Mermaid",
+      "",
+      "Options:",
+      "  --target-repo <path>      Target git repository path",
+      "  --project-key <key>       SonarQube Cloud project key",
+      "  --organization <org>      SonarQube Cloud organization",
+      "  --model <provider:model>  Omega model spec (default: gemini:gemini-2.5-flash)",
+      "  --duration-minutes <n>    Shift duration in minutes (default: 360 = 6h)",
+      "  --poll-seconds <n>        Sleep interval between scan cycles (default: 300)",
+      "  --max-prs <n>             Max PRs per shift guardrail (default: 10)",
+      "  --max-cycles <n>          Stop after N polling cycles",
+      "  --dry-run                 Verify locally without pushing or opening PRs",
+      "  --no-pr                   Commit verified fixes to isolated branches without opening PRs"
+    ].join("\n")
+  );
+}
+
+async function main(): Promise<void> {
+  const parsed = parseCliArgs(process.argv.slice(2));
+  const overrides = buildOverrides(parsed.flags);
+
+  switch (parsed.command) {
+    case "doctor":
+      await runDoctor(overrides);
+      return;
+    case "diagram":
+      runDiagram(overrides);
+      return;
+    case "status": {
+      const shiftId = parsed.positional[0];
+      if (!shiftId) {
+        console.error("Usage: nightshift status <shiftId>");
+        process.exitCode = 2;
+        return;
+      }
+      runStatus(shiftId, overrides);
+      return;
+    }
+    case "report": {
+      const shiftId = parsed.positional[0];
+      if (!shiftId) {
+        console.error("Usage: nightshift report <shiftId>");
+        process.exitCode = 2;
+        return;
+      }
+      runRegenerateReport(shiftId, overrides);
+      return;
+    }
+    case "run":
+    case "resume": {
+      const config = loadConfig(overrides);
+      const shiftId =
+        parsed.command === "resume"
+          ? parsed.positional[0]
+          : typeof parsed.flags["shift-id"] === "string"
+            ? parsed.flags["shift-id"]
+            : undefined;
+
+      if (parsed.command === "resume" && !shiftId) {
+        console.error("Usage: nightshift resume <shiftId>");
+        process.exitCode = 2;
+        return;
+      }
+
+      const maxCycles =
+        typeof parsed.flags["max-cycles"] === "string"
+          ? Number(parsed.flags["max-cycles"])
+          : undefined;
+
+      const controller = new AbortController();
+      const handleSignal = (sig: NodeJS.Signals): void => {
+        console.error(`\nReceived ${sig} — draining cleanly at next Omega superstep checkpoint...`);
+        controller.abort();
+      };
+      process.once("SIGINT", handleSignal);
+      process.once("SIGTERM", handleSignal);
+
+      const result = await runNightShift(config, {
+        shiftId,
+        maxCycles,
+        signal: controller.signal
+      });
+      console.log(`Shift ${result.shiftId} finished (${result.state.status}).`);
+      console.log(`Morning Report: ${result.morningReportPath}`);
+      console.log(`Run Log:        ${result.readableLogPath}`);
+      return;
+    }
+    default:
+      printHelp();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+  process.exitCode = 1;
+});

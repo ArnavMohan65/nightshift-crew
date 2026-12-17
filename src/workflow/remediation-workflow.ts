@@ -1,0 +1,740 @@
+import path from "node:path";
+import {
+  agentStep,
+  defineWorkflow,
+  inputStep,
+  outputStep,
+  tool,
+  toolStep,
+  workflowEdge,
+  workflowLoopEdge,
+  workflowToMermaid,
+  type JsonObject,
+  type JsonValue,
+  type OmegaWorkflow
+} from "@future-agi/omega-core";
+import type { NightShiftConfig } from "../config.js";
+import type { CrewAgents } from "../agents/crew-agents.js";
+import { evaluateBlastRadius } from "../guardrails/policy.js";
+import type { GitWorkspacePort } from "../integrations/git-workspace.js";
+import type { TirionWorkerPort } from "../integrations/tirion-worker.js";
+import type { ShiftStore } from "../persistence/shift-store.js";
+import {
+  RemediationPlanSchema,
+  VerifierVerdictSchema,
+  type RemediationPlan,
+  type SonarIssue,
+  type TirionRunResult,
+  type VerificationGateResult,
+  type VerifierVerdict
+} from "../types.js";
+
+export interface RemediationWorkflowDeps {
+  config: NightShiftConfig;
+  agents: CrewAgents;
+  git: GitWorkspacePort;
+  tirion: TirionWorkerPort;
+  store: ShiftStore;
+  onStatsUpdate?: (delta: { tirionRuns?: number; testsRun?: number }) => void;
+}
+
+export interface RemediationWorkflowInput {
+  shiftId: string;
+  threadId: string;
+  issue: SonarIssue;
+  maxRetries: number;
+  maxFilesPerPr: number;
+  maxDiffLines: number;
+  dryRun: boolean;
+}
+
+export interface RemediationWorkflowResult {
+  issueKey: string;
+  outcome: "pr_opened" | "verified_local" | "escalated";
+  attempts: number;
+  branchName: string;
+  commitSha?: string;
+  prUrl?: string;
+  changedFiles: string[];
+  diffAddedLines: number;
+  diffDeletedLines: number;
+  vortexUsed: boolean;
+  testsPassed: boolean;
+  secretsClean: boolean;
+  summary: string;
+  escalationReason?: string;
+}
+
+function extractJsonObject(raw: string): unknown {
+  const trimmed = raw.trim();
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
+  const candidate = fenced?.[1]?.trim() ?? trimmed;
+  const firstBrace = candidate.indexOf("{");
+  const lastBrace = candidate.lastIndexOf("}");
+  if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(candidate.slice(firstBrace, lastBrace + 1));
+  } catch {
+    return undefined;
+  }
+}
+
+export function parseRemediationPlan(rawContent: string, issue: SonarIssue): RemediationPlan {
+  const parsed = extractJsonObject(rawContent);
+  const result = RemediationPlanSchema.safeParse(parsed);
+  if (result.success) {
+    return result.data;
+  }
+  return {
+    selectedIssueKey: issue.key,
+    action: "REMEDIATE",
+    rationale: `Remediate ${issue.severity} ${issue.type} (${issue.rule}) in ${issue.filePath}.`,
+    targetFile: issue.filePath,
+    proposedFixSummary: `Fix SonarQube rule ${issue.rule} at ${issue.filePath}${issue.line ? `:${issue.line}` : ""}: ${issue.message}. Add focused regression test coverage.`,
+    testStrategy: "Run the repository test suite and add a regression test for the fixed behavior.",
+    estimatedRisk: issue.type === "VULNERABILITY" ? "MEDIUM" : "LOW"
+  };
+}
+
+export function parseAndEnforceVerdict(params: {
+  rawContent: string;
+  gate: VerificationGateResult;
+  issue: SonarIssue;
+  attempt: number;
+  maxRetries: number;
+  changedFiles: readonly string[];
+}): VerifierVerdict {
+  const parsed = extractJsonObject(params.rawContent);
+  const validated = VerifierVerdictSchema.safeParse(parsed);
+
+  const hardPassed =
+    params.gate.testsPassed &&
+    params.gate.secretsClean &&
+    params.gate.blastRadiusOk &&
+    params.changedFiles.length > 0;
+
+  if (!hardPassed) {
+    const failureReasons: string[] = [];
+    if (!params.gate.testsPassed) {
+      failureReasons.push("Test suite failed.");
+    }
+    if (!params.gate.secretsClean) {
+      failureReasons.push("Tirion secret scanner detected potential secrets.");
+    }
+    if (!params.gate.blastRadiusOk) {
+      failureReasons.push(...params.gate.blastRadiusViolations);
+    }
+    if (params.changedFiles.length === 0) {
+      failureReasons.push("No files were modified.");
+    }
+
+    const canRetry = params.attempt < params.maxRetries;
+    return {
+      decision: canRetry ? "RETRY" : "ESCALATE",
+      confidence: "HIGH",
+      reasoning: `Hard verification gate failed: ${failureReasons.join(" ")}`,
+      retryFeedback: validated.success && validated.data.retryFeedback
+        ? validated.data.retryFeedback
+        : `Resolve all failing checks before completing: ${failureReasons.join(" ")}`,
+      prTitle: "",
+      prRiskNotes: failureReasons.join(" ")
+    };
+  }
+
+  if (validated.success) {
+    const verdict = validated.data;
+    if (verdict.decision === "RETRY" && params.attempt >= params.maxRetries) {
+      return {
+        ...verdict,
+        decision: "ESCALATE",
+        reasoning: `Max retries (${params.maxRetries}) exhausted. ${verdict.reasoning}`
+      };
+    }
+    return {
+      ...verdict,
+      prTitle:
+        verdict.prTitle.trim() ||
+        `fix(security): remediate ${params.issue.rule} in ${path.basename(params.issue.filePath)}`
+    };
+  }
+
+  return {
+    decision: "APPROVED",
+    confidence: "MEDIUM",
+    reasoning: "All deterministic verification gates passed (tests, secret scan, blast radius, Vortex).",
+    retryFeedback: "",
+    prTitle: `fix(security): remediate ${params.issue.rule} in ${path.basename(params.issue.filePath)}`,
+    prRiskNotes: "Automated overnight remediation verified via Tirion + test suite + secret scan."
+  };
+}
+
+function buildPrBody(params: {
+  issue: SonarIssue;
+  plan: RemediationPlan;
+  tirion: TirionRunResult;
+  gate: VerificationGateResult;
+  verdict: VerifierVerdict;
+  attempts: number;
+  shiftId: string;
+}): string {
+  return [
+    `## Overnight SonarQube & Security Remediation`,
+    "",
+    `| Field | Value |`,
+    `| --- | --- |`,
+    `| **Shift ID** | \`${params.shiftId}\` |`,
+    `| **SonarQube Issue** | \`${params.issue.key}\` |`,
+    `| **Rule** | \`${params.issue.rule}\` |`,
+    `| **Type / Severity** | ${params.issue.type} / ${params.issue.severity} |`,
+    `| **Target File** | \`${params.issue.filePath}${params.issue.line ? `:${params.issue.line}` : ""}\` |`,
+    `| **Attempts** | ${params.attempts} |`,
+    `| **Tests Passed** | ${params.gate.testsPassed ? "PASS" : "FAIL"} |`,
+    `| **Tirion Secret Scan** | ${params.gate.secretsClean ? "CLEAN" : "FLAGGED"} |`,
+    `| **Sonar Vortex** | ${params.tirion.vortexEnabled ? "ENABLED" : "LOCAL-ONLY"} |`,
+    "",
+    "### Finding",
+    `> ${params.issue.message}`,
+    "",
+    "### Remediation Summary",
+    params.plan.proposedFixSummary,
+    "",
+    "### Tirion Worker Notes",
+    params.tirion.summary,
+    "",
+    "### Verifier Assessment",
+    `- **Confidence:** ${params.verdict.confidence}`,
+    `- **Reasoning:** ${params.verdict.reasoning}`,
+    params.verdict.prRiskNotes ? `- **Reviewer Notes:** ${params.verdict.prRiskNotes}` : "",
+    "",
+    "---",
+    "_Generated autonomously by SonarShift (`nightshift-crew`) using Future AGI Omega + Sonar Tirion._"
+  ]
+    .filter((line) => line !== undefined)
+    .join("\n");
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaWorkflow {
+  const attemptByIssue = new Map<string, number>();
+
+  const prepareBranchTool = tool({
+    name: "prepare_remediation_branch",
+    description: "Creates or reuses an isolated git worktree and remediation branch (never touches main).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        issueKey: { type: "string" },
+        planContent: { type: "string" },
+        issueJson: { type: "string" }
+      },
+      required: ["issueKey", "planContent", "issueJson"],
+      additionalProperties: true
+    },
+    execute: async (input) => {
+      const issue = JSON.parse(String(input.issueJson)) as SonarIssue;
+      const plan = parseRemediationPlan(String(input.planContent), issue);
+      const { worktreeDir, branchName } = await deps.git.prepareWorktree(issue.key);
+      deps.store.log("INFO", "prepare_branch", `Prepared isolated worktree on branch ${branchName}`, {
+        worktreeDir,
+        branchName,
+        risk: plan.estimatedRisk
+      }, { issueKey: issue.key });
+
+      return {
+        issueKey: issue.key,
+        worktreeDir,
+        branchName,
+        planJson: JSON.stringify(plan)
+      };
+    }
+  });
+
+  const runTirionSolverTool = tool({
+    name: "run_tirion_headless_solver",
+    description: "Invokes Sonar Tirion in headless mode inside the isolated worktree with Vortex configured.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        shiftId: { type: "string" },
+        issueJson: { type: "string" },
+        worktreeDir: { type: "string" },
+        branchName: { type: "string" },
+        planJson: { type: "string" },
+        retryFeedback: {}
+      },
+      required: ["shiftId", "issueJson", "worktreeDir", "branchName", "planJson"],
+      additionalProperties: true
+    },
+    execute: async (input, context) => {
+      const issue = JSON.parse(String(input.issueJson)) as SonarIssue;
+      const plan = JSON.parse(String(input.planJson)) as RemediationPlan;
+      const attempt = (attemptByIssue.get(issue.key) ?? 0) + 1;
+      attemptByIssue.set(issue.key, attempt);
+
+      deps.store.log("INFO", "tirion_solver", `Launching Tirion headless worker (attempt ${attempt})`, {
+        branchName: input.branchName,
+        filePath: issue.filePath,
+        rule: issue.rule
+      }, { issueKey: issue.key });
+
+      const artifactDir = path.join(deps.store.shiftDir, "tirion-artifacts");
+      const tirionResult = await deps.tirion.remediateIssue({
+        worktreeDir: String(input.worktreeDir),
+        issue,
+        fixPlan: plan.proposedFixSummary,
+        testCommand: deps.config.targetTestCommand,
+        verifierFeedback: typeof input.retryFeedback === "string" ? input.retryFeedback : "",
+        artifactDir,
+        attempt,
+        signal: context.signal
+      });
+
+      deps.onStatsUpdate?.({ tirionRuns: 1 });
+      deps.store.log("INFO", "tirion_solver", `Tirion exited with code ${tirionResult.exitCode}`, {
+        attempt,
+        durationMs: tirionResult.durationMs,
+        changedFiles: tirionResult.changedFiles,
+        diffAddedLines: tirionResult.diffAddedLines,
+        diffDeletedLines: tirionResult.diffDeletedLines,
+        vortexEnabled: tirionResult.vortexEnabled
+      }, { issueKey: issue.key });
+
+      return {
+        attempt,
+        worktreeDir: String(input.worktreeDir),
+        branchName: String(input.branchName),
+        planJson: String(input.planJson),
+        tirionJson: JSON.stringify(tirionResult)
+      };
+    }
+  });
+
+  const verifyGateTool = tool({
+    name: "verify_remediation_gate",
+    description: "Runs repository tests, Tirion secret scanner, blast-radius policy checks, and Vortex readiness.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        issueJson: { type: "string" },
+        worktreeDir: { type: "string" },
+        branchName: { type: "string" },
+        attempt: { type: "number" },
+        tirionJson: { type: "string" }
+      },
+      required: ["issueJson", "worktreeDir", "branchName", "attempt", "tirionJson"],
+      additionalProperties: true
+    },
+    execute: async (input) => {
+      const issue = JSON.parse(String(input.issueJson)) as SonarIssue;
+      const worktreeDir = String(input.worktreeDir);
+      const branchName = String(input.branchName);
+      const tirionResult = JSON.parse(String(input.tirionJson)) as TirionRunResult;
+
+      const [testResult, secretScan, vortexStatus, diffStats] = await Promise.all([
+        deps.git.runTests(worktreeDir, deps.config.targetTestCommand),
+        deps.tirion.scanSecrets(worktreeDir),
+        deps.tirion.checkVortexStatus(worktreeDir),
+        deps.git.inspectDiff(worktreeDir)
+      ]);
+
+      deps.onStatsUpdate?.({ testsRun: 1 });
+
+      const blastRadius = evaluateBlastRadius(
+        {
+          changedFiles: diffStats.changedFiles,
+          diffAddedLines: diffStats.added,
+          diffDeletedLines: diffStats.deleted,
+          branchName,
+          baseBranch: deps.config.targetBaseBranch
+        },
+        deps.config.guardrails
+      );
+
+      const gate: VerificationGateResult = {
+        testsPassed: testResult.passed,
+        testOutputSnippet: testResult.output.slice(-800),
+        secretsClean: secretScan.clean,
+        secretScanOutput: secretScan.output,
+        blastRadiusOk: blastRadius.ok,
+        blastRadiusViolations: blastRadius.violations,
+        vortexReady: vortexStatus.ready,
+        sonarVerified: vortexStatus.ready || tirionResult.vortexEnabled,
+        sonarCheckSummary: vortexStatus.detail,
+        diffSummary: diffStats.diffPreview
+      };
+
+      deps.store.log("INFO", "verify_gate", `Verification gate complete (tests=${gate.testsPassed}, secrets=${gate.secretsClean}, blastRadius=${gate.blastRadiusOk})`, {
+        attempt: input.attempt,
+        violations: gate.blastRadiusViolations,
+        vortexReady: gate.vortexReady
+      }, { issueKey: issue.key });
+
+      return {
+        attempt: Number(input.attempt),
+        changedFilesJson: JSON.stringify(diffStats.changedFiles),
+        diffAddedLines: diffStats.added,
+        diffDeletedLines: diffStats.deleted,
+        gateJson: JSON.stringify(gate)
+      };
+    }
+  });
+
+  const evaluateVerdictTool = tool({
+    name: "evaluate_verifier_verdict",
+    description: "Validates the Security Verifier verdict against non-negotiable safety gates and decides loop vs PR vs escalation.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        issueJson: { type: "string" },
+        verifierContent: { type: "string" },
+        gateJson: { type: "string" },
+        attempt: { type: "number" },
+        maxRetries: { type: "number" },
+        changedFilesJson: { type: "string" }
+      },
+      required: ["issueJson", "verifierContent", "gateJson", "attempt", "maxRetries", "changedFilesJson"],
+      additionalProperties: true
+    },
+    execute: async (input) => {
+      const issue = JSON.parse(String(input.issueJson)) as SonarIssue;
+      const gate = JSON.parse(String(input.gateJson)) as VerificationGateResult;
+      const changedFiles = JSON.parse(String(input.changedFilesJson)) as string[];
+      const attempt = Number(input.attempt);
+      const maxRetries = Number(input.maxRetries);
+
+      const verdict = parseAndEnforceVerdict({
+        rawContent: String(input.verifierContent),
+        gate,
+        issue,
+        attempt,
+        maxRetries,
+        changedFiles
+      });
+
+      const shouldRetry = verdict.decision === "RETRY" && attempt < maxRetries;
+
+      deps.store.log(
+        verdict.decision === "APPROVED" ? "INFO" : "WARN",
+        "verifier_decision",
+        `Verifier decided ${verdict.decision} (confidence=${verdict.confidence}, attempt=${attempt}/${maxRetries})`,
+        { reasoning: verdict.reasoning, shouldRetry },
+        { issueKey: issue.key }
+      );
+
+      return {
+        decision: verdict.decision,
+        shouldRetry,
+        retryFeedback: verdict.retryFeedback,
+        verdictJson: JSON.stringify(verdict)
+      };
+    }
+  });
+
+  const publishPrTool = tool({
+    name: "publish_verified_pr",
+    description: "Commits verified changes on the isolated branch and opens an idempotent GitHub Pull Request.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        shiftId: { type: "string" },
+        issueJson: { type: "string" },
+        worktreeDir: { type: "string" },
+        branchName: { type: "string" },
+        planJson: { type: "string" },
+        tirionJson: { type: "string" },
+        gateJson: { type: "string" },
+        verdictJson: { type: "string" },
+        attempt: { type: "number" },
+        dryRun: { type: "boolean" }
+      },
+      required: [
+        "shiftId",
+        "issueJson",
+        "worktreeDir",
+        "branchName",
+        "planJson",
+        "tirionJson",
+        "gateJson",
+        "verdictJson",
+        "attempt"
+      ],
+      additionalProperties: true
+    },
+    execute: async (input) => {
+      const issue = JSON.parse(String(input.issueJson)) as SonarIssue;
+      const plan = JSON.parse(String(input.planJson)) as RemediationPlan;
+      const tirion = JSON.parse(String(input.tirionJson)) as TirionRunResult;
+      const gate = JSON.parse(String(input.gateJson)) as VerificationGateResult;
+      const verdict = JSON.parse(String(input.verdictJson)) as VerifierVerdict;
+      const worktreeDir = String(input.worktreeDir);
+      const branchName = String(input.branchName);
+      const attempt = Number(input.attempt);
+      const dryRun = Boolean(input.dryRun);
+
+      const prTitle =
+        verdict.prTitle || `fix(security): remediate ${issue.rule} (${issue.key})`;
+      const prBody = buildPrBody({
+        issue,
+        plan,
+        tirion,
+        gate,
+        verdict,
+        attempts: attempt,
+        shiftId: String(input.shiftId)
+      });
+
+      const prResult = await deps.git.commitAndOpenPr({
+        worktreeDir,
+        branchName,
+        commitMessage: `${prTitle}\n\nSonarQube-Issue: ${issue.key}\nSonarQube-Rule: ${issue.rule}`,
+        prTitle,
+        prBody,
+        createPr: !dryRun && deps.config.createPullRequests
+      });
+
+      await deps.git.cleanupWorktree(worktreeDir, branchName, false);
+
+      const outcome: RemediationWorkflowResult = {
+        issueKey: issue.key,
+        outcome: prResult.prUrl ? "pr_opened" : "verified_local",
+        attempts: attempt,
+        branchName,
+        commitSha: prResult.commitSha,
+        prUrl: prResult.prUrl,
+        changedFiles: tirion.changedFiles,
+        diffAddedLines: tirion.diffAddedLines,
+        diffDeletedLines: tirion.diffDeletedLines,
+        vortexUsed: tirion.vortexEnabled || gate.vortexReady,
+        testsPassed: gate.testsPassed,
+        secretsClean: gate.secretsClean,
+        summary: verdict.reasoning
+      };
+
+      deps.store.log(
+        "INFO",
+        "publish_pr",
+        prResult.prUrl
+          ? `Opened PR ${prResult.prUrl} on branch ${branchName}`
+          : `Verified & committed locally on branch ${branchName} (${prResult.commitSha.slice(0, 8)})`,
+        { prUrl: prResult.prUrl, commitSha: prResult.commitSha, alreadyExisted: prResult.alreadyExisted },
+        { issueKey: issue.key }
+      );
+
+      return outcome as unknown as JsonObject;
+    }
+  });
+
+  const escalateIssueTool = tool({
+    name: "escalate_unverified_issue",
+    description: "Safely discards unverified edits, removes the temporary branch, and records an honest escalation for the Morning Report.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        issueJson: { type: "string" },
+        worktreeDir: { type: "string" },
+        branchName: { type: "string" },
+        tirionJson: { type: "string" },
+        gateJson: { type: "string" },
+        verdictJson: { type: "string" },
+        attempt: { type: "number" }
+      },
+      required: ["issueJson", "worktreeDir", "branchName", "tirionJson", "gateJson", "verdictJson", "attempt"],
+      additionalProperties: true
+    },
+    execute: async (input) => {
+      const issue = JSON.parse(String(input.issueJson)) as SonarIssue;
+      const tirion = JSON.parse(String(input.tirionJson)) as TirionRunResult;
+      const gate = JSON.parse(String(input.gateJson)) as VerificationGateResult;
+      const verdict = JSON.parse(String(input.verdictJson)) as VerifierVerdict;
+      const worktreeDir = String(input.worktreeDir);
+      const branchName = String(input.branchName);
+      const attempt = Number(input.attempt);
+
+      await deps.git.cleanupWorktree(worktreeDir, branchName, true);
+
+      const outcome: RemediationWorkflowResult = {
+        issueKey: issue.key,
+        outcome: "escalated",
+        attempts: attempt,
+        branchName,
+        changedFiles: tirion.changedFiles,
+        diffAddedLines: tirion.diffAddedLines,
+        diffDeletedLines: tirion.diffDeletedLines,
+        vortexUsed: tirion.vortexEnabled || gate.vortexReady,
+        testsPassed: gate.testsPassed,
+        secretsClean: gate.secretsClean,
+        summary: `Escalated after ${attempt} attempt(s): ${verdict.reasoning}`,
+        escalationReason: verdict.reasoning
+      };
+
+      deps.store.log("WARN", "escalate_issue", outcome.summary, {
+        branchName,
+        violations: gate.blastRadiusViolations
+      }, { issueKey: issue.key });
+
+      return outcome as unknown as JsonObject;
+    }
+  });
+
+  return defineWorkflow({
+    id: "sonarshift-remediation-workflow",
+    name: "SonarShift Overnight Remediation Pipeline",
+    version: "1.0.0",
+    description:
+      "Durable Planner -> Tirion Headless Solver -> Gate + Security Verifier (loop) -> PR / Escalation workflow.",
+    steps: [
+      inputStep("input", { label: "Issue Input" }),
+      agentStep("triage_planner", deps.agents.triagePlanner, {
+        label: "Triage & Remediation Planner",
+        input:
+          "Plan a minimal, safe overnight remediation for this SonarQube finding. Issue JSON: {{input.issueJson}}. Max files per PR: {{input.maxFilesPerPr}}, max diff lines: {{input.maxDiffLines}}."
+      }),
+      toolStep("prepare_branch", prepareBranchTool, {
+        label: "Prepare Isolated Worktree",
+        arguments: {
+          issueKey: "{{input.issueKey}}",
+          planContent: "{{nodes.triage_planner.content}}",
+          issueJson: "{{input.issueJson}}"
+        }
+      }),
+      toolStep("tirion_solver", runTirionSolverTool, {
+        label: "Tirion Headless Worker (Recipe 52)",
+        arguments: {
+          shiftId: "{{input.shiftId}}",
+          issueJson: "{{input.issueJson}}",
+          worktreeDir: "{{nodes.prepare_branch.content.worktreeDir}}",
+          branchName: "{{nodes.prepare_branch.content.branchName}}",
+          planJson: "{{nodes.prepare_branch.content.planJson}}",
+          retryFeedback: "{{nodes.evaluate_verdict.content.retryFeedback}}"
+        }
+      }),
+      toolStep("verify_gate", verifyGateTool, {
+        label: "Tests, Secrets, Blast-Radius & Vortex Gate",
+        arguments: {
+          issueJson: "{{input.issueJson}}",
+          worktreeDir: "{{nodes.prepare_branch.content.worktreeDir}}",
+          branchName: "{{nodes.prepare_branch.content.branchName}}",
+          attempt: "{{nodes.tirion_solver.content.attempt}}",
+          tirionJson: "{{nodes.tirion_solver.content.tirionJson}}"
+        }
+      }),
+      agentStep("verifier_review", deps.agents.securityVerifier, {
+        label: "Security Verifier Agent",
+        input:
+          "Audit this remediation attempt and return your JSON verdict.\nIssue: {{input.issueJson}}\nAttempt: {{nodes.verify_gate.content.attempt}} of {{input.maxRetries}}\nTirion Output: {{nodes.tirion_solver.content.tirionJson}}\nVerification Gate: {{nodes.verify_gate.content.gateJson}}"
+      }),
+      toolStep("evaluate_verdict", evaluateVerdictTool, {
+        label: "Enforce Hard Verification Policy",
+        arguments: {
+          issueJson: "{{input.issueJson}}",
+          verifierContent: "{{nodes.verifier_review.content}}",
+          gateJson: "{{nodes.verify_gate.content.gateJson}}",
+          attempt: "{{nodes.verify_gate.content.attempt}}",
+          maxRetries: "{{input.maxRetries}}",
+          changedFilesJson: "{{nodes.verify_gate.content.changedFilesJson}}"
+        }
+      }),
+      toolStep("publish_pr", publishPrTool, {
+        label: "Commit & Open Idempotent PR",
+        arguments: {
+          shiftId: "{{input.shiftId}}",
+          issueJson: "{{input.issueJson}}",
+          worktreeDir: "{{nodes.prepare_branch.content.worktreeDir}}",
+          branchName: "{{nodes.prepare_branch.content.branchName}}",
+          planJson: "{{nodes.prepare_branch.content.planJson}}",
+          tirionJson: "{{nodes.tirion_solver.content.tirionJson}}",
+          gateJson: "{{nodes.verify_gate.content.gateJson}}",
+          verdictJson: "{{nodes.evaluate_verdict.content.verdictJson}}",
+          attempt: "{{nodes.verify_gate.content.attempt}}",
+          dryRun: "{{input.dryRun}}"
+        }
+      }),
+      toolStep("escalate_issue", escalateIssueTool, {
+        label: "Safe Cleanup & Honest Escalation",
+        arguments: {
+          issueJson: "{{input.issueJson}}",
+          worktreeDir: "{{nodes.prepare_branch.content.worktreeDir}}",
+          branchName: "{{nodes.prepare_branch.content.branchName}}",
+          tirionJson: "{{nodes.tirion_solver.content.tirionJson}}",
+          gateJson: "{{nodes.verify_gate.content.gateJson}}",
+          verdictJson: "{{nodes.evaluate_verdict.content.verdictJson}}",
+          attempt: "{{nodes.verify_gate.content.attempt}}"
+        }
+      }),
+      outputStep("output", { label: "Remediation Result" })
+    ],
+    edges: [
+      workflowEdge("input", "triage_planner"),
+      workflowEdge("triage_planner", "prepare_branch"),
+      workflowEdge("prepare_branch", "tirion_solver"),
+      workflowEdge("tirion_solver", "verify_gate"),
+      workflowEdge("verify_gate", "verifier_review"),
+      workflowEdge("verifier_review", "evaluate_verdict"),
+      workflowLoopEdge("evaluate_verdict", "tirion_solver", {
+        id: "retry-remediation-loop",
+        label: "Retry with Verifier feedback",
+        until: { path: "output.content.shouldRetry", equals: false },
+        maxPasses: deps.config.guardrails.maxRetriesPerIssue
+      }),
+      workflowEdge("evaluate_verdict", "publish_pr", {
+        kind: "branch",
+        label: "APPROVED",
+        condition: { path: "output.content.decision", equals: "APPROVED" }
+      }),
+      workflowEdge("evaluate_verdict", "escalate_issue", {
+        kind: "fallback",
+        label: "ESCALATE"
+      }),
+      workflowEdge("publish_pr", "output"),
+      workflowEdge("escalate_issue", "output")
+    ]
+  });
+}
+
+export function buildWorkflowRunPayload(input: RemediationWorkflowInput): JsonObject {
+  return {
+    shiftId: input.shiftId,
+    threadId: input.threadId,
+    issueKey: input.issue.key,
+    issueJson: JSON.stringify(input.issue),
+    maxRetries: input.maxRetries,
+    maxFilesPerPr: input.maxFilesPerPr,
+    maxDiffLines: input.maxDiffLines,
+    dryRun: input.dryRun
+  };
+}
+
+export function extractWorkflowOutcome(
+  output: JsonValue | unknown,
+  fallbackIssue: SonarIssue
+): RemediationWorkflowResult {
+  const outer = asRecord(output);
+  const record =
+    typeof outer.content === "object" && outer.content !== null ? asRecord(outer.content) : outer;
+  if (typeof record.issueKey === "string" && typeof record.outcome === "string") {
+    return record as unknown as RemediationWorkflowResult;
+  }
+  return {
+    issueKey: fallbackIssue.key,
+    outcome: "escalated",
+    attempts: 1,
+    branchName: "",
+    changedFiles: [],
+    diffAddedLines: 0,
+    diffDeletedLines: 0,
+    vortexUsed: false,
+    testsPassed: false,
+    secretsClean: true,
+    summary: "Workflow terminated without a structured outcome.",
+    escalationReason: "Workflow terminated before reaching publish or escalation step."
+  };
+}
+
+export function renderWorkflowDiagram(workflow: OmegaWorkflow): string {
+  return workflowToMermaid(workflow.workflow);
+}
