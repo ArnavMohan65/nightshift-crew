@@ -14,7 +14,7 @@ export const GuardrailConfigSchema = z.object({
 export type GuardrailConfig = z.infer<typeof GuardrailConfigSchema>;
 
 export const NightShiftConfigSchema = z.object({
-  model: z.string().min(1).default("gemini:gemini-2.5-flash"),
+  model: z.string().min(1).default("gemini:gemini-3.5-flash"),
   geminiApiKey: z.string().optional(),
   sonarToken: z.string().optional(),
   sonarCloudRegion: z.enum(["eu", "us"]).default("eu"),
@@ -118,7 +118,7 @@ export function loadConfig(
   const defaultSonarBaseUrl =
     cloudRegion === "us" ? "https://sonarqube.us" : "https://sonarcloud.io";
 
-  const resolvedModel = overrides.model ?? env.OMEGA_MODEL ?? "gemini:gemini-2.5-flash";
+  const resolvedModel = overrides.model ?? env.OMEGA_MODEL ?? "gemini:gemini-3.5-flash";
   const inferredTirion = inferTirionDefaults(resolvedModel);
 
   return NightShiftConfigSchema.parse({

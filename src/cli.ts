@@ -241,7 +241,7 @@ function printHelp(): void {
       "  --target-repo <path>      Target git repository path",
       "  --project-key <key>       SonarQube Cloud project key",
       "  --organization <org>      SonarQube Cloud organization",
-      "  --model <provider:model>  Omega model spec (default: gemini:gemini-2.5-flash)",
+      "  --model <provider:model>  Omega model spec (default: gemini:gemini-3.5-flash)",
       "  --duration-minutes <n>    Shift duration in minutes (default: 360 = 6h)",
       "  --poll-seconds <n>        Sleep interval between scan cycles (default: 300)",
       "  --max-prs <n>             Max PRs per shift guardrail (default: 10)",

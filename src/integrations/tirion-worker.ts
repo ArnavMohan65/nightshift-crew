@@ -272,7 +272,6 @@ export class TirionCliWorker implements TirionWorkerPort {
       resultFilePath,
       "--timeout",
       String(this.config.tirionTimeoutSeconds),
-      "--ephemeral",
       "--prompt",
       prompt
     );
