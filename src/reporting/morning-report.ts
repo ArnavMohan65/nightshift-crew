@@ -67,7 +67,7 @@ function renderSonarDeltaSection(
 }
 
 function renderShippedSection(shipped: readonly IssueExecutionRecord[]): string[] {
-  const lines = ["## Verified Fixes Ready for Review", ""];
+  const lines = ["## Locally Verified Changes Ready for Review", ""];
   if (shipped.length === 0) {
     lines.push("_No pull requests or local commits were created during this shift._", "");
     return lines;
@@ -85,7 +85,7 @@ function renderShippedSection(shipped: readonly IssueExecutionRecord[]): string[
     const checks = [
       item.testsPassed ? "tests:PASS" : "tests:FAIL",
       item.secretsClean ? "secrets:CLEAN" : "secrets:FLAG",
-      item.vortexUsed ? "vortex:ON" : "sonar:API"
+      item.vortexUsed ? "vortex:ready" : "vortex:unavailable"
     ].join(", ");
     lines.push(
       `| \`${item.issueKey}\` | \`${item.rule}\` | ${item.severity} | \`${item.filePath}\` | +${item.diffAddedLines}/-${item.diffDeletedLines} (${item.changedFiles.length}f) | ${checks} | ${deliverable} |`
@@ -154,8 +154,8 @@ export function generateMorningReport(
     `Over ${duration}, SonarShift completed ${state.cyclesCompleted} scan cycle(s) against \`${state.projectKey || state.targetRepoPath}\`.`,
     `${shipped.length} finding(s) passed tests, secret scanning, and blast-radius guardrails and are ready for review; ${escalated.length} finding(s) were escalated honestly without pushing broken code.`,
     state.crashRecoveries.length > 0
-      ? `The shift survived ${state.crashRecoveries.length} crash recovery event(s) via Omega SQLite checkpoints with zero duplicate PRs.`
-      : "The shift completed cleanly with zero interruptions."
+      ? `The shift recorded ${state.crashRecoveries.length} recovery event(s).`
+      : "No recovery events were recorded."
   ].join(" ");
 
   const lines: string[] = [
@@ -167,12 +167,14 @@ export function generateMorningReport(
     "",
     executiveBrief && executiveBrief.trim().length > 0 ? executiveBrief.trim() : defaultBrief,
     "",
-    `- **Verified Fixes:** ${shipped.length}`,
+    `- **Locally Verified Changes:** ${shipped.length}`,
     `- **Honest Escalations:** ${escalated.length}`,
     `- **Still In-Progress (Paused/Drained):** ${inProgress.length}`,
     `- **Dry Run:** ${state.dryRun ? "Yes" : "No"}`,
     "",
     ...renderSonarDeltaSection(state.baselineSnapshot, state.finalSnapshot),
+    "Local checks cover tests, secrets and patch scope. Confirm the SonarQube gate on each PR before merging.",
+    "",
     ...renderShippedSection(shipped),
     ...renderEscalationsSection(escalated),
     ...renderRecoverySection(state),
@@ -187,7 +189,7 @@ export function generateMorningReport(
         `${shipped.length + index + 1}. [ ] Triage escalated finding \`${item.issueKey}\` (\`${item.rule}\`): ${item.escalationReason ?? item.summary}`
     ),
     ...(shipped.length === 0 && escalated.length === 0
-      ? ["1. [ ] Backlog is clean — no overnight actions required."]
+      ? ["1. [ ] No completed actions. Check the latest scan and any paused work."]
       : []),
     ""
   ];

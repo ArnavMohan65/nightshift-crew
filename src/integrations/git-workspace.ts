@@ -107,7 +107,7 @@ export class GitWorktreeManager implements GitWorkspacePort {
   }
 
   async inspectDiff(worktreeDir: string): Promise<DiffStats> {
-    const trackedNumstat = await execGit(["diff", "--numstat"], worktreeDir);
+    const trackedNumstat = await execGit(["diff", "--no-renames", "--numstat", "HEAD"], worktreeDir);
     const parsed = parseNumstat(trackedNumstat);
 
     const untrackedRaw = await execGit(
@@ -130,7 +130,7 @@ export class GitWorktreeManager implements GitWorkspacePort {
       }
     }
 
-    const diffPreview = (await execGit(["diff", "--stat"], worktreeDir)).slice(0, 1500);
+    const diffPreview = (await execGit(["diff", "--no-renames", "--stat", "HEAD"], worktreeDir)).slice(0, 1500);
     return {
       changedFiles: parsed.changedFiles,
       added: parsed.added + extraAdded,
@@ -178,16 +178,8 @@ export class GitWorktreeManager implements GitWorkspacePort {
     }
 
     const commitSha = await execGit(["rev-parse", "HEAD"], params.worktreeDir);
-    if (!params.createPr) {
-      return {
-        branchName: params.branchName,
-        commitSha,
-        alreadyExisted: false
-      };
-    }
-
-    const remotes = await execGit(["remote"], params.worktreeDir);
-    if (!remotes.includes("origin")) {
+    const remotes = params.createPr ? await execGit(["remote"], params.worktreeDir) : "";
+    if (!remotes.split("\n").includes("origin")) {
       return {
         branchName: params.branchName,
         commitSha,

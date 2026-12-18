@@ -177,24 +177,14 @@ function extractSummaryFromResultFile(resultFilePath: string, fallbackStdout: st
 }
 
 export class TirionCliWorker implements TirionWorkerPort {
-  private readonly config: NightShiftConfig;
-  private readonly diffInspector: (worktreeDir: string) => Promise<{
-    changedFiles: string[];
-    added: number;
-    deleted: number;
-  }>;
-
   constructor(
-    config: NightShiftConfig,
-    diffInspector: (worktreeDir: string) => Promise<{
+    private readonly config: NightShiftConfig,
+    private readonly diffInspector: (worktreeDir: string) => Promise<{
       changedFiles: string[];
       added: number;
       deleted: number;
     }>
-  ) {
-    this.config = config;
-    this.diffInspector = diffInspector;
-  }
+  ) {}
 
   async checkVortexStatus(worktreeDir: string): Promise<{ ready: boolean; detail: string }> {
     const env = buildVortexEnv(this.config);

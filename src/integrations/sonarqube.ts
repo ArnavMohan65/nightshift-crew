@@ -13,9 +13,13 @@ export interface SonarClientOptions {
   fetchFn?: typeof fetch;
 }
 
+interface SonarScan {
+  snapshot: SonarSnapshot;
+  openIssues: SonarIssue[];
+}
+
 export interface SonarQubePort {
-  fetchOpenIssues(projectKey: string, branch?: string): Promise<SonarIssue[]>;
-  fetchSnapshot(projectKey: string, branch?: string): Promise<SonarSnapshot>;
+  fetchScan(projectKey: string, branch?: string): Promise<SonarScan>;
   healthCheck(projectKey: string): Promise<{ ok: boolean; detail: string }>;
 }
 
@@ -189,17 +193,12 @@ export class SonarQubeClient implements SonarQubePort {
     }
   }
 
-  async fetchSnapshot(projectKey: string, branch?: string): Promise<SonarSnapshot> {
+  async fetchScan(projectKey: string, branch?: string): Promise<SonarScan> {
     const [gatePayload, measuresPayload, openIssues] = await Promise.all([
       this.requestJson<{
         projectStatus?: {
           status?: "OK" | "WARN" | "ERROR" | "NONE";
-          conditions?: Array<{
-            metricKey: string;
-            status: "OK" | "WARN" | "ERROR";
-            actualValue?: string;
-            errorThreshold?: string;
-          }>;
+          conditions?: QualityGateCondition[];
         };
       }>("/api/qualitygates/project_status", {
         projectKey,
@@ -228,20 +227,11 @@ export class SonarQubeClient implements SonarQubePort {
       }
     }
 
-    const conditions: QualityGateCondition[] = (gatePayload.projectStatus?.conditions ?? []).map(
-      (cond) => ({
-        metricKey: cond.metricKey,
-        status: cond.status,
-        actualValue: cond.actualValue,
-        errorThreshold: cond.errorThreshold
-      })
-    );
-
-    return {
+    const snapshot: SonarSnapshot = {
       capturedAt: new Date().toISOString(),
       projectKey,
       qualityGateStatus: gatePayload.projectStatus?.status ?? "NONE",
-      conditions,
+      conditions: gatePayload.projectStatus?.conditions ?? [],
       metrics: {
         bugs: Math.trunc(measureMap.get("bugs") ?? 0),
         vulnerabilities: Math.trunc(measureMap.get("vulnerabilities") ?? 0),
@@ -252,11 +242,12 @@ export class SonarQubeClient implements SonarQubePort {
       },
       openIssueCount: openIssues.length
     };
+    return { snapshot, openIssues };
   }
 
   async healthCheck(projectKey: string): Promise<{ ok: boolean; detail: string }> {
     try {
-      const snapshot = await this.fetchSnapshot(projectKey);
+      const { snapshot } = await this.fetchScan(projectKey);
       return {
         ok: true,
         detail: `Connected to ${projectKey}: qualityGate=${snapshot.qualityGateStatus}, openIssues=${snapshot.openIssueCount}`

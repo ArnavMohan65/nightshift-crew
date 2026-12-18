@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SonarQubeClient } from "../src/integrations/sonarqube.js";
 
 function createMockFetch(handlers: Record<string, unknown>): typeof fetch {
@@ -17,11 +17,8 @@ function createMockFetch(handlers: Record<string, unknown>): typeof fetch {
 
 describe("integrations/sonarqube", () => {
   it("fetches and normalizes open issues, hotspots, quality gate, and metrics", async () => {
-    const client = new SonarQubeClient({
-      baseUrl: "https://sonarcloud.io",
-      token: "test-token",
-      organization: "acme",
-      fetchFn: createMockFetch({
+    const fetchFn = vi.fn(
+      createMockFetch({
         "/api/issues/search": {
           issues: [
             {
@@ -75,9 +72,16 @@ describe("integrations/sonarqube", () => {
           }
         }
       })
+    );
+    const client = new SonarQubeClient({
+      baseUrl: "https://sonarcloud.io",
+      token: "test-token",
+      organization: "acme",
+      fetchFn
     });
 
-    const issues = await client.fetchOpenIssues("acme_api", "main");
+    const { snapshot, openIssues: issues } = await client.fetchScan("acme_api", "main");
+    expect(fetchFn).toHaveBeenCalledTimes(4);
     expect(issues).toHaveLength(2);
     expect(issues[0]).toMatchObject({
       key: "ISSUE-1",
@@ -92,7 +96,6 @@ describe("integrations/sonarqube", () => {
       severity: "CRITICAL"
     });
 
-    const snapshot = await client.fetchSnapshot("acme_api", "main");
     expect(snapshot.qualityGateStatus).toBe("ERROR");
     expect(snapshot.metrics.vulnerabilities).toBe(1);
     expect(snapshot.metrics.securityHotspots).toBe(1);

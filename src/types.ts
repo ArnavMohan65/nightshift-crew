@@ -91,7 +91,6 @@ export const VerificationGateSchema = z.object({
   blastRadiusOk: z.boolean(),
   blastRadiusViolations: z.array(z.string()),
   vortexReady: z.boolean(),
-  sonarVerified: z.boolean(),
   sonarCheckSummary: z.string(),
   diffSummary: z.string()
 });

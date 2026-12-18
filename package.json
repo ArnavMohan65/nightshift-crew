@@ -12,9 +12,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "nightshift": "tsx src/cli.ts",
-    "diagram": "tsx src/cli.ts diagram",
-    "doctor": "tsx src/cli.ts doctor"
+    "nightshift": "node --import tsx src/cli.ts",
+    "diagram": "node --import tsx src/cli.ts diagram",
+    "doctor": "node --import tsx src/cli.ts doctor"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.4.2",

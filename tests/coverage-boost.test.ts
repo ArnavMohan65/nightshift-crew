@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { commitFixture, runGit } from "./git-fixture.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -69,12 +69,8 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
     const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-git-state-"));
     tmpDirs.push(repoDir, stateDir);
 
-    execFileSync("git", ["init", "-b", "main"], { cwd: repoDir });
-    execFileSync("git", ["config", "user.email", "bot@example.com"], { cwd: repoDir });
-    execFileSync("git", ["config", "user.name", "Bot"], { cwd: repoDir });
     fs.writeFileSync(path.join(repoDir, "index.js"), "export const x = 1;\n");
-    execFileSync("git", ["add", "-A"], { cwd: repoDir });
-    execFileSync("git", ["commit", "-m", "init"], { cwd: repoDir });
+    await commitFixture(repoDir);
 
     const git = new GitWorktreeManager(repoDir, "main", stateDir);
     const first = await git.prepareWorktree("KEY-1");
@@ -82,10 +78,11 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
     const second = await git.prepareWorktree("KEY-1");
     expect(second.worktreeDir).toBe(first.worktreeDir);
 
-    // Add untracked file and inspect diff
+    fs.writeFileSync(path.join(first.worktreeDir, "staged.js"), "placeholder");
+    await runGit(first.worktreeDir, "add", "staged.js");
     fs.writeFileSync(path.join(first.worktreeDir, "new-file.js"), "line1\nline2\n");
     const diff = await git.inspectDiff(first.worktreeDir);
-    expect(diff.changedFiles).toContain("new-file.js");
+    expect(diff.changedFiles).toEqual(["staged.js", "new-file.js"]);
     expect(diff.added).toBeGreaterThanOrEqual(2);
 
     // Verify failing test command capture
@@ -138,7 +135,7 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
 
     const report = generateMorningReport(state);
     expect(report.markdown).toContain("6h 15m 30s");
-    expect(report.markdown).toContain("Backlog is clean");
+    expect(report.markdown).toContain("No completed actions");
     expect(report.markdown).toContain("No SonarQube Cloud snapshot");
 
     // Empty backlog shift run with echo model
@@ -168,8 +165,7 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
       shiftId: "shift-empty",
       maxCycles: 2,
       sonarClient: {
-        fetchOpenIssues: async () => [],
-        fetchSnapshot: async () => emptySnap,
+        fetchScan: async () => ({ snapshot: emptySnap, openIssues: [] }),
         healthCheck: async () => ({ ok: true, detail: "ok" })
       },
       sleepFn: async () => undefined

@@ -231,10 +231,7 @@ export async function runNightShift(
     new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
   const tirion =
     options.tirionWorker ??
-    new TirionCliWorker(config, async (dir) => {
-      const stats = await git.inspectDiff(dir);
-      return { changedFiles: stats.changedFiles, added: stats.added, deleted: stats.deleted };
-    });
+    new TirionCliWorker(config, (dir) => git.inspectDiff(dir));
   const sonar =
     options.sonarClient ??
     new SonarQubeClient({
@@ -274,6 +271,7 @@ export async function runNightShift(
     }
   });
 
+  const issueContext = { app, workflow, checkpointer, store, memory, state, config, signal: options.signal };
   const sleep = options.sleepFn ?? abortableSleep;
   const deadlineMs = Date.now() + config.durationMinutes * 60_000;
 
@@ -303,18 +301,7 @@ export async function runNightShift(
           tags: [],
           status: "OPEN"
         };
-        await executeSingleIssue({
-          app,
-          workflow,
-          checkpointer,
-          store,
-          memory,
-          state,
-          config,
-          issue: resumedIssue,
-          threadId: inProgress.threadId,
-          signal: options.signal
-        });
+        await executeSingleIssue({ ...issueContext, issue: resumedIssue, threadId: inProgress.threadId });
       }
     } else {
       store.log("INFO", "shift_start", `Started overnight shift ${shiftId}`, {
@@ -338,9 +325,8 @@ export async function runNightShift(
         projectKey: state.projectKey
       });
 
-      const snapshot = await sonar.fetchSnapshot(state.projectKey, config.targetBaseBranch);
-      store.setBaselineSnapshot(state, snapshot);
-      store.setFinalSnapshot(state, snapshot);
+      const { snapshot, openIssues } = await sonar.fetchScan(state.projectKey, config.targetBaseBranch);
+      store.recordSnapshot(state, snapshot);
 
       const completedKeys = store.getCompletedIssueKeys(state);
       const openedPrs = store.countOpenedPrs(state);
@@ -353,7 +339,6 @@ export async function runNightShift(
           { qualityGate: snapshot.qualityGateStatus, openIssues: snapshot.openIssueCount }
         );
       } else {
-        const openIssues = await sonar.fetchOpenIssues(state.projectKey, config.targetBaseBranch);
         const ranked = rankIssuesForRemediation(openIssues, completedKeys);
         const nextIssue = ranked[0];
 
@@ -372,18 +357,7 @@ export async function runNightShift(
             { issueKey: nextIssue.key, threadId }
           );
 
-          await executeSingleIssue({
-            app,
-            workflow,
-            checkpointer,
-            store,
-            memory,
-            state,
-            config,
-            issue: nextIssue,
-            threadId,
-            signal: options.signal
-          });
+          await executeSingleIssue({ ...issueContext, issue: nextIssue, threadId });
         }
       }
 
@@ -398,8 +372,8 @@ export async function runNightShift(
     }
 
     try {
-      const finalSnapshot = await sonar.fetchSnapshot(state.projectKey, config.targetBaseBranch);
-      store.setFinalSnapshot(state, finalSnapshot);
+      const { snapshot } = await sonar.fetchScan(state.projectKey, config.targetBaseBranch);
+      store.recordSnapshot(state, snapshot);
     } catch {
       // Keep last known snapshot if final poll fails
     }

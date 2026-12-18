@@ -158,30 +158,29 @@ export function parseAndEnforceVerdict(params: {
     };
   }
 
-  if (validated.success) {
-    const verdict = validated.data;
-    if (verdict.decision === "RETRY" && params.attempt >= params.maxRetries) {
-      return {
-        ...verdict,
-        decision: "ESCALATE",
-        reasoning: `Max retries (${params.maxRetries}) exhausted. ${verdict.reasoning}`
-      };
-    }
+  if (!validated.success) {
     return {
-      ...verdict,
-      prTitle:
-        verdict.prTitle.trim() ||
-        `fix(security): remediate ${params.issue.rule} in ${path.basename(params.issue.filePath)}`
+      decision: "ESCALATE",
+      confidence: "LOW",
+      reasoning: "The security verifier returned an invalid verdict. Manual review required.",
+      retryFeedback: "",
+      prTitle: "",
+      prRiskNotes: "No valid security approval."
     };
   }
 
+  const verdict = validated.data;
+  if (verdict.decision === "RETRY" && params.attempt >= params.maxRetries) {
+    return {
+      ...verdict,
+      decision: "ESCALATE",
+      reasoning: `Max retries (${params.maxRetries}) exhausted. ${verdict.reasoning}`
+    };
+  }
   return {
-    decision: "APPROVED",
-    confidence: "MEDIUM",
-    reasoning: "All deterministic verification gates passed (tests, secret scan, blast radius, Vortex).",
-    retryFeedback: "",
-    prTitle: `fix(security): remediate ${params.issue.rule} in ${path.basename(params.issue.filePath)}`,
-    prRiskNotes: "Automated overnight remediation verified via Tirion + test suite + secret scan."
+    ...verdict,
+    prTitle: verdict.prTitle.trim() ||
+      `fix(security): remediate ${params.issue.rule} in ${path.basename(params.issue.filePath)}`
   };
 }
 
@@ -207,7 +206,8 @@ function buildPrBody(params: {
     `| **Attempts** | ${params.attempts} |`,
     `| **Tests Passed** | ${params.gate.testsPassed ? "PASS" : "FAIL"} |`,
     `| **Tirion Secret Scan** | ${params.gate.secretsClean ? "CLEAN" : "FLAGGED"} |`,
-    `| **Sonar Vortex** | ${params.tirion.vortexEnabled ? "ENABLED" : "LOCAL-ONLY"} |`,
+    `| **Vortex status** | ${params.gate.vortexReady ? "READY" : "UNAVAILABLE"} |`,
+    "| **SonarQube PR gate** | Check the latest commit before merging |",
     "",
     "### Finding",
     `> ${params.issue.message}`,
@@ -338,17 +338,15 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         issueJson: { type: "string" },
         worktreeDir: { type: "string" },
         branchName: { type: "string" },
-        attempt: { type: "number" },
-        tirionJson: { type: "string" }
+        attempt: { type: "number" }
       },
-      required: ["issueJson", "worktreeDir", "branchName", "attempt", "tirionJson"],
+      required: ["issueJson", "worktreeDir", "branchName", "attempt"],
       additionalProperties: true
     },
     execute: async (input) => {
       const issue = JSON.parse(String(input.issueJson)) as SonarIssue;
       const worktreeDir = String(input.worktreeDir);
       const branchName = String(input.branchName);
-      const tirionResult = JSON.parse(String(input.tirionJson)) as TirionRunResult;
 
       const [testResult, secretScan, vortexStatus, diffStats] = await Promise.all([
         deps.git.runTests(worktreeDir, deps.config.targetTestCommand),
@@ -378,7 +376,6 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         blastRadiusOk: blastRadius.ok,
         blastRadiusViolations: blastRadius.violations,
         vortexReady: vortexStatus.ready,
-        sonarVerified: vortexStatus.ready || tirionResult.vortexEnabled,
         sonarCheckSummary: vortexStatus.detail,
         diffSummary: diffStats.diffPreview
       };
@@ -392,8 +389,6 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
       return {
         attempt: Number(input.attempt),
         changedFilesJson: JSON.stringify(diffStats.changedFiles),
-        diffAddedLines: diffStats.added,
-        diffDeletedLines: diffStats.deleted,
         gateJson: JSON.stringify(gate)
       };
     }
@@ -634,8 +629,7 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
           issueJson: "{{input.issueJson}}",
           worktreeDir: "{{nodes.prepare_branch.content.worktreeDir}}",
           branchName: "{{nodes.prepare_branch.content.branchName}}",
-          attempt: "{{nodes.tirion_solver.content.attempt}}",
-          tirionJson: "{{nodes.tirion_solver.content.tirionJson}}"
+          attempt: "{{nodes.tirion_solver.content.attempt}}"
         }
       }),
       agentStep("verifier_review", deps.agents.securityVerifier, {

@@ -111,10 +111,7 @@ async function runDoctor(overrides: ConfigOverrides): Promise<void> {
   ]);
 
   const git = new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
-  const tirion = new TirionCliWorker(config, async (dir) => {
-    const stats = await git.inspectDiff(dir);
-    return { changedFiles: stats.changedFiles, added: stats.added, deleted: stats.deleted };
-  });
+  const tirion = new TirionCliWorker(config, (dir) => git.inspectDiff(dir));
   const vortexCheck = await tirion.checkVortexStatus(config.targetRepoPath);
 
   console.log("SonarShift Doctor");
@@ -146,10 +143,7 @@ export function runDiagram(overrides: ConfigOverrides): string {
   try {
     const store = new ShiftStore(tmpRoot, tmpRoot, "diagram-preview");
     const git = new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, tmpRoot);
-    const tirion = new TirionCliWorker(config, async (dir) => {
-      const stats = await git.inspectDiff(dir);
-      return { changedFiles: stats.changedFiles, added: stats.added, deleted: stats.deleted };
-    });
+    const tirion = new TirionCliWorker(config, (dir) => git.inspectDiff(dir));
     const agents = createCrewAgents(config.model);
     const workflow = createRemediationWorkflow({ config, agents, git, tirion, store });
     const mermaid = renderWorkflowDiagram(workflow);

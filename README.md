@@ -2,7 +2,10 @@
 
 **Overnight Autonomous SonarQube & Security Remediation Crew** built for the **WeMakeDevs Night Shift Hackathon** using **Future AGI Omega** (`@future-agi/omega-core`) and **Sonar Tirion** + **SonarQube Cloud (Vortex)**.
 
-SonarShift wakes up on a schedule (or runs continuously for a 6+ hour night shift), scans your SonarQube Cloud security vulnerabilities, hotspots, bugs, and code smells, and runs a crash-safe multi-agent crew that plans minimal fixes, supervises **Sonar Tirion** in headless mode inside isolated git worktrees, verifies every patch with tests + `tirion secrets` + blast-radius guardrails + Sonar Vortex, opens idempotent Pull Requests, and leaves an honest **Morning Handover Report** (`MORNING_REPORT.md`).
+SonarShift polls SonarQube Cloud, ranks findings and asks Tirion to make small fixes in isolated Git worktrees. Omega coordinates planning, verification, retries and escalation. The crew opens pull requests for human review and writes a [morning report](./runs/shift-nightshift-6h/MORNING_REPORT.md).
+
+**What verification means here** — Local checks cover tests, secret scanning and patch scope. The security verifier must return a valid approval. Vortex readiness is diagnostic. SonarShift does not merge PRs or confirm their cloud gate. Reviewers should check SonarQube on the latest PR commit before merging.
+
 
 ---
 
@@ -45,7 +48,7 @@ flowchart TD
    - **Omega Security Verifier Agent** with Omega's built-in `secretsCheck()` guardrail on all agent stages
 4. **Pull-the-Plug Crash Recovery (`SqliteWorkflowRunStore` + `ShiftStore`):**
    - Omega persists every superstep synchronously to SQLite via `createWorkflowCheckpointer({ store, durability: "sync" })`.
-   - If the process receives `SIGINT`, `SIGTERM`, or `kill -9` mid-run, restarting with `npm run nightshift -- resume <shiftId>` skips already-completed issues and resumes the in-flight issue's Omega `threadId` from its exact saved checkpoint—with zero duplicate PRs and a full recovery audit trail in `MORNING_REPORT.md`.
+   - Run `npm run nightshift -- resume <shiftId>` to skip completed issues and resume an active thread from its last saved checkpoint. An interrupted step may run again. Keep both the shift ledger and local SQLite database.
 
 ---
 
@@ -56,8 +59,9 @@ SonarShift completed an unattended **`6h 27m 28s`** overnight shift (**`shift-ni
 - **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 85.0% Coverage** (unmodified Sonar way Quality Gate)
 - **Morning Handover Report:** [`runs/shift-nightshift-6h/MORNING_REPORT.md`](./runs/shift-nightshift-6h/MORNING_REPORT.md)
 - **Full 6-Hour Timestamped Logs:** [`runs/shift-nightshift-6h/run.log`](./runs/shift-nightshift-6h/run.log) | [`runs/shift-nightshift-6h/run.jsonl`](./runs/shift-nightshift-6h/run.jsonl)
-- **Pull Requests Opened Autonomously:** **9 verified PRs** opened during the 6-hour shift ([PR #2](https://github.com/ArnavMohan65/nightshift-demo-target/pull/2) – [PR #10](https://github.com/ArnavMohan65/nightshift-demo-target/pull/10), plus [PR #1](https://github.com/ArnavMohan65/nightshift-demo-target/pull/1) from the initial smoke test), remediating CRITICAL/MAJOR vulnerabilities (`S5542`, `S4790`, `S2245`, `S5332`), bugs (`S3923`, `S1764`), and code smells (`S6679`), each with regression tests + `tirion secrets scan .` + blast-radius checks.
-- **Live Pull-the-Plug Crash Recovery:** Abruptly killed mid-shift at `10:54:58Z` and resumed at `10:55:21Z` from Omega’s SQLite checkpoints (`durability: "sync"`), preserving all 9 previously completed issues with **zero duplicate PRs**.
+- **Pull Requests Opened Autonomously:** **9 locally verified PRs** opened during the 6-hour shift ([PR #2](https://github.com/ArnavMohan65/nightshift-demo-target/pull/2) – [PR #10](https://github.com/ArnavMohan65/nightshift-demo-target/pull/10), plus [PR #1](https://github.com/ArnavMohan65/nightshift-demo-target/pull/1) from the initial smoke test), proposing fixes for CRITICAL/MAJOR vulnerabilities (`S5542`, `S4790`, `S2245`, `S5332`), bugs (`S3923`, `S1764`), and code smells (`S6679`), each with regression tests + `tirion secrets scan .` + blast-radius checks.
+- **Target outcome:** The target branch ended at `ERROR` with 3 bugs and 6 vulnerabilities. The shift escalated one critical finding. Open PRs are proposals and do not change the target branch metrics.
+- **Restart evidence:** The [shift ledger](./runs/shift-nightshift-6h/state.json) records nine completed issues preserved at `10:55:21Z` and no active thread at restart. A separate [integration test](./tests/workflow-and-crash-recovery.test.ts) interrupts a workflow after the simulated Tirion step and checks that resume skips that step using real Omega SQLite checkpoints.
 - **Live Self-Healing & Cross-Shift Memory:** Exercised Omega’s `workflowLoopEdge` retry loop (PR #6 passed on attempt 2 after Verifier feedback) and `FileMemoryStore` cross-shift lesson recall across 7 cycles.
 - **Transparency Note:** Two simulated developer commits (Wave 1 at `10:09Z` and Wave 2 at `12:15Z`) were pushed to `nightshift-demo-target` during the 6-hour shift to prove real continuous mid-shift detection, SonarQube Cloud scanning, and autonomous remediation across the full window.
 
@@ -97,7 +101,7 @@ npm run nightshift -- run --shift-id shift-demo-01 --target-repo /path/to/target
 
 # 2. Interrupt mid-run (Ctrl+C or kill -9)
 
-# 3. Resume from exact Omega SQLite checkpoint (zero duplicate work)
+# 3. Resume from the last saved Omega SQLite checkpoint
 npm run nightshift -- resume shift-demo-01
 ```
 

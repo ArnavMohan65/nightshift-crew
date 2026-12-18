@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { commitFixture } from "./git-fixture.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,13 +18,9 @@ afterEach(() => {
   }
 });
 
-function createTempGitRepo(): string {
+async function createTempGitRepo(): Promise<string> {
   const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-target-"));
   tmpDirs.push(repoDir);
-
-  execFileSync("git", ["init", "-b", "main"], { cwd: repoDir });
-  execFileSync("git", ["config", "user.email", "nightshift@example.com"], { cwd: repoDir });
-  execFileSync("git", ["config", "user.name", "SonarShift Bot"], { cwd: repoDir });
 
   fs.mkdirSync(path.join(repoDir, "src"), { recursive: true });
   fs.writeFileSync(
@@ -51,8 +47,7 @@ function createTempGitRepo(): string {
     ].join("\n")
   );
 
-  execFileSync("git", ["add", "-A"], { cwd: repoDir });
-  execFileSync("git", ["commit", "-m", "initial commit"], { cwd: repoDir });
+  await commitFixture(repoDir);
   return repoDir;
 }
 
@@ -128,15 +123,14 @@ function createFakeSonar(issues: SonarIssue[]): SonarQubePort {
   });
 
   return {
-    fetchOpenIssues: async () => issues,
-    fetchSnapshot: async () => snapshot(),
+    fetchScan: async () => ({ snapshot: snapshot(), openIssues: issues }),
     healthCheck: async () => ({ ok: true, detail: "mock ok" })
   };
 }
 
 describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug crash recovery", () => {
   it("runs retry loop via Omega workflowLoopEdge and commits verified fix on attempt 2", async () => {
-    const repoDir = createTempGitRepo();
+    const repoDir = await createTempGitRepo();
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-run-"));
     tmpDirs.push(workspace);
 
@@ -205,7 +199,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
   });
 
   it("honestly escalates and cleans up branch when verification fails on all attempts", async () => {
-    const repoDir = createTempGitRepo();
+    const repoDir = await createTempGitRepo();
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-esc-"));
     tmpDirs.push(workspace);
 
@@ -266,7 +260,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
   });
 
   it("survives a pull-the-plug interruption and resumes from Omega SQLite checkpoints without duplicating completed work", async () => {
-    const repoDir = createTempGitRepo();
+    const repoDir = await createTempGitRepo();
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-plug-"));
     tmpDirs.push(workspace);
 

@@ -89,14 +89,8 @@ export class ShiftStore {
     });
   }
 
-  setBaselineSnapshot(state: ShiftState, snapshot: SonarSnapshot): void {
-    if (!state.baselineSnapshot) {
-      state.baselineSnapshot = snapshot;
-      this.saveState(state);
-    }
-  }
-
-  setFinalSnapshot(state: ShiftState, snapshot: SonarSnapshot): void {
+  recordSnapshot(state: ShiftState, snapshot: SonarSnapshot): void {
+    state.baselineSnapshot ??= snapshot;
     state.finalSnapshot = snapshot;
     this.saveState(state);
   }

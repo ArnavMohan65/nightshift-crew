@@ -47,7 +47,7 @@ describe("shift-store, morning-report, and workflow parsers", () => {
     });
     expect(first.recovered).toBe(false);
 
-    store.setBaselineSnapshot(first.state, {
+    store.recordSnapshot(first.state, {
       capturedAt: "2026-12-17T22:00:00.000Z",
       projectKey: "demo-api",
       qualityGateStatus: "ERROR",
@@ -55,7 +55,7 @@ describe("shift-store, morning-report, and workflow parsers", () => {
       metrics: { bugs: 3, vulnerabilities: 2, securityHotspots: 1, codeSmells: 5 },
       openIssueCount: 6
     });
-    store.setFinalSnapshot(first.state, {
+    store.recordSnapshot(first.state, {
       capturedAt: "2026-12-18T04:00:00.000Z",
       projectKey: "demo-api",
       qualityGateStatus: "OK",
@@ -102,6 +102,8 @@ describe("shift-store, morning-report, and workflow parsers", () => {
       dryRun: false
     });
     expect(second.recovered).toBe(true);
+    expect(second.state.baselineSnapshot?.qualityGateStatus).toBe("ERROR");
+    expect(second.state.finalSnapshot?.qualityGateStatus).toBe("OK");
     expect(store.getCompletedIssueKeys(second.state).has("ISSUE-99")).toBe(true);
     expect(store.readLogEntries().length).toBeGreaterThanOrEqual(1);
 
@@ -121,10 +123,19 @@ describe("shift-store, morning-report, and workflow parsers", () => {
       blastRadiusOk: true,
       blastRadiusViolations: [],
       vortexReady: true,
-      sonarVerified: true,
       sonarCheckSummary: "ok",
       diffSummary: "src/exec.ts | 4 ++--"
     };
+
+    const invalidReview = parseAndEnforceVerdict({
+      rawContent: "not json",
+      gate: { ...failedGate, testsPassed: true, testOutputSnippet: "passed" },
+      issue: SAMPLE_ISSUE,
+      attempt: 1,
+      maxRetries: 2,
+      changedFiles: ["src/exec.ts"]
+    });
+    expect(invalidReview.decision).toBe("ESCALATE");
 
     const verdictRetry = parseAndEnforceVerdict({
       rawContent: JSON.stringify({
