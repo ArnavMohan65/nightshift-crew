@@ -158,5 +158,25 @@ describe("cli helpers and commands", () => {
     vi.stubEnv("TIRION_BIN", "node");
     await runCli(["doctor", "--target-repo", process.cwd(), "--project-key="]);
     expect(errSpy).toHaveBeenCalled();
+
+    process.exitCode = 0;
+    await runCli([
+      "schedule",
+      "--cron",
+      "0 2 * * *",
+      "--max-runs",
+      "0",
+      "--max-cycles",
+      "1",
+      "--run-now"
+    ]);
+    expect(process.exitCode).toBe(0);
+
+    await runCli(["status", "missing-shift-id"]);
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = 0;
+    await runCli(["report", "missing-shift-id"]);
+    expect(process.exitCode).toBe(1);
   });
 });
