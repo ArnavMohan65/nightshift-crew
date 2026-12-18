@@ -117,3 +117,24 @@ describe("integrations/sonarqube", () => {
     expect(health.detail).toContain("404");
   });
 });
+
+it("retrieves later pages and flags missing hotspot access", async () => {
+  const client = new SonarQubeClient({ baseUrl: "https://sonarcloud.io", fetchFn: async input => {
+    const url = new URL(String(input));
+    if (url.pathname.includes("hotspots")) return new Response(null, { status: 403 });
+    if (url.pathname.includes("issues")) return Response.json({ paging: { total: 2 },
+      issues: [{ key: url.searchParams.get("p"), component: "p:a.js" }] });
+    return Response.json({});
+  } });
+  const scan = await client.fetchScan("p");
+  expect(scan.openIssues.map(issue => issue.key)).toEqual(["1", "2"]);
+  expect(scan.snapshot.hotspotsUnavailable).toBe(true);
+});
+
+it("scopes PR findings to the reviewed pull request", async () => {
+  const client = new SonarQubeClient({ baseUrl: "https://sonarcloud.io", fetchFn: async input => {
+    expect(new URL(String(input)).searchParams.get("pullRequest")).toBe("9");
+    return Response.json({ issues: [{ rule: "js:S1", component: "demo:file.js", line: 9 }] });
+  } });
+  expect(await client.prFindings("demo", "9")).toEqual(["js:S1 at file.js:9"]);
+});

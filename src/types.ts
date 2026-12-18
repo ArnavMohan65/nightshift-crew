@@ -53,6 +53,7 @@ export const SonarSnapshotSchema = z.object({
     coverage: z.number().min(0).max(100).optional(),
     duplicatedLinesDensity: z.number().min(0).max(100).optional()
   }),
+  hotspotsUnavailable: z.boolean().optional(),
   openIssueCount: z.number().int().nonnegative()
 });
 export type SonarSnapshot = z.infer<typeof SonarSnapshotSchema>;
@@ -84,6 +85,7 @@ export const TirionRunResultSchema = z.object({
 export type TirionRunResult = z.infer<typeof TirionRunResultSchema>;
 
 export const VerificationGateSchema = z.object({
+  workerSucceeded: z.boolean().optional(),
   testsPassed: z.boolean(),
   testOutputSnippet: z.string(),
   secretsClean: z.boolean(),
@@ -124,8 +126,10 @@ export interface IssueExecutionRecord {
   threadId: string;
   status: IssueOutcomeStatus;
   attempts: number;
+  lessonsRecalled?: number;
   branchName?: string;
   prUrl?: string;
+  analysis?: import("./integrations/pr-analysis.js").PrAnalysis;
   commitSha?: string;
   changedFiles: string[];
   diffAddedLines: number;
@@ -161,6 +165,7 @@ export interface ShiftState {
   finalSnapshot?: SonarSnapshot;
   issues: Record<string, IssueExecutionRecord>;
   crashRecoveries: CrashRecoveryEvent[];
+  scanFailures?: number;
   cyclesCompleted: number;
   totalTirionInvocations: number;
   totalTestsRun: number;

@@ -67,7 +67,7 @@ function renderSonarDeltaSection(
 }
 
 function renderShippedSection(shipped: readonly IssueExecutionRecord[]): string[] {
-  const lines = ["## Locally Verified Changes Ready for Review", ""];
+  const lines = ["## Local checks and PR evidence", ""];
   if (shipped.length === 0) {
     lines.push("_No pull requests or local commits were created during this shift._", "");
     return lines;
@@ -85,6 +85,9 @@ function renderShippedSection(shipped: readonly IssueExecutionRecord[]): string[
     const checks = [
       item.testsPassed ? "tests:PASS" : "tests:FAIL",
       item.secretsClean ? "secrets:CLEAN" : "secrets:FLAG",
+      item.prUrl ? "cloud:" + (item.analysis?.status ?? "unverified") : "local only",
+      "attempts:" + item.attempts,
+      "lessons:" + (item.lessonsRecalled ?? 0),
       item.vortexUsed ? "vortex:ready" : "vortex:unavailable"
     ].join(", ");
     lines.push(
@@ -98,7 +101,7 @@ function renderShippedSection(shipped: readonly IssueExecutionRecord[]): string[
 function renderEscalationsSection(escalated: readonly IssueExecutionRecord[]): string[] {
   const lines = ["## Honest Escalations & Needs Human Attention", ""];
   if (escalated.length === 0) {
-    lines.push("_Zero escalations. Every attempted remediation passed all verification gates._", "");
+    lines.push("_No escalations recorded._", "");
     return lines;
   }
 
@@ -106,6 +109,7 @@ function renderEscalationsSection(escalated: readonly IssueExecutionRecord[]): s
     lines.push(
       `### \`${item.issueKey}\` — ${item.severity} ${item.type} (\`${item.rule}\`)`,
       `- **Location:** \`${item.filePath}${item.line ? `:${item.line}` : ""}\``,
+      ...(item.prUrl ? [`- **Hold for review** [PR](${item.prUrl}) · ${item.analysis?.status ?? "unverified"}`] : []),
       `- **Attempts:** ${item.attempts}`,
       `- **Why Escalated:** ${item.escalationReason ?? item.summary}`,
       `- **Safety Action Taken:** Isolated branch discarded cleanly; \`main\` untouched.`,
@@ -142,7 +146,16 @@ export function generateMorningReport(
   executiveBrief?: string
 ): MorningReportBundle {
   const endedAt = state.endedAt ?? new Date().toISOString();
-  const allRecords = Object.values(state.issues);
+  const priority = ["BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"];
+  const allRecords = Object.values(state.issues).sort((a, b) =>
+    priority.indexOf(a.severity) - priority.indexOf(b.severity));
+  const prs = allRecords.filter(item => item.prUrl);
+  const passed = prs.filter(item => item.analysis?.status === "passed").length;
+  const actions = [
+    ...allRecords.filter(item => item.status === "escalated" || item.status === "in_progress"),
+    ...prs.filter(item => item.status === "pr_opened" && item.analysis?.status !== "passed"),
+    ...allRecords.filter(item => item.status === "verified_local" || (item.status === "pr_opened" && item.analysis?.status === "passed"))
+  ];
   const shipped = allRecords.filter(
     (record) => record.status === "pr_opened" || record.status === "verified_local"
   );
@@ -172,23 +185,30 @@ export function generateMorningReport(
     `- **Still In-Progress (Paused/Drained):** ${inProgress.length}`,
     `- **Dry Run:** ${state.dryRun ? "Yes" : "No"}`,
     "",
+    `- **SonarQube PR checks passed:** ${passed} of ${prs.length} at last observation`,
+    `- **Unavailable scans:** ${state.scanFailures ?? 0}`,
+    ...(state.finalSnapshot?.hotspotsUnavailable ? ["⚠ Hotspot search unavailable. Review manually."] : []),
+    "",
+    ...prs.map(item => {
+      const check = item.analysis;
+      const label = check?.details ? `[Analysis](${check.details})` : "Analysis";
+      return `- [${item.issueKey}](${item.prUrl}) · \`${item.commitSha?.slice(0, 8) ?? "unknown"}\` · ${label} ${check?.status ?? "unverified"} ${check?.checkedAt ?? ""} · ${check?.findings?.join(", ") || "No finding details recorded"}`;
+    }),
+    "",
     ...renderSonarDeltaSection(state.baselineSnapshot, state.finalSnapshot),
-    "Local checks cover tests, secrets and patch scope. Confirm the SonarQube gate on each PR before merging.",
+    "Confirm the current PR head and original finding before merging. A passing gate alone does not establish resolution.",
     "",
     ...renderShippedSection(shipped),
     ...renderEscalationsSection(escalated),
     ...renderRecoverySection(state),
     "## 2-Minute Human Morning Review Checklist",
     "",
-    ...shipped.map(
-      (item, index) =>
-        `${index + 1}. [ ] Review \`${item.issueKey}\` (\`${item.rule}\` in \`${item.filePath}\`) — ${item.prUrl ?? `branch \`${item.branchName ?? ""}\``}`
-    ),
-    ...escalated.map(
-      (item, index) =>
-        `${shipped.length + index + 1}. [ ] Triage escalated finding \`${item.issueKey}\` (\`${item.rule}\`): ${item.escalationReason ?? item.summary}`
-    ),
-    ...(shipped.length === 0 && escalated.length === 0
+    ...actions.map((item, index) => {
+      const action = item.status === "in_progress" ? "Resume" : item.status === "escalated" ? "Triage" :
+        item.prUrl && item.analysis?.status !== "passed" ? "Hold and verify" : "Review";
+      return `${index + 1}. [ ] ${action} ${item.severity} \`${item.issueKey}\` · ${item.filePath} · ${item.prUrl ?? item.rule}`;
+    }),
+    ...(actions.length === 0
       ? ["1. [ ] No completed actions. Check the latest scan and any paused work."]
       : []),
     ""
@@ -204,6 +224,8 @@ export function generateMorningReport(
     duration,
     executiveBrief: executiveBrief?.trim() || defaultBrief,
     counts: {
+      cloudPassed: passed,
+      scanFailures: state.scanFailures ?? 0,
       shipped: shipped.length,
       escalated: escalated.length,
       inProgress: inProgress.length,

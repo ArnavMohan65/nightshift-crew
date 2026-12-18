@@ -22,6 +22,8 @@ export interface PullRequestResult {
 
 export interface GitWorkspacePort {
   prepareWorktree(issueKey: string): Promise<{ worktreeDir: string; branchName: string }>;
+  existingBranches(): Promise<Set<string>>;
+  canRetry(branch: string, sha: string): Promise<boolean>;
   inspectDiff(worktreeDir: string): Promise<DiffStats>;
   runTests(worktreeDir: string, testCommand: string): Promise<{ passed: boolean; output: string }>;
   commitAndOpenPr(params: {
@@ -93,6 +95,11 @@ export class GitWorktreeManager implements GitWorkspacePort {
     const worktreeDir = path.join(this.worktreesRoot, segment);
 
     if (fs.existsSync(worktreeDir)) {
+      const active = await execGit(["branch", "--show-current"], worktreeDir);
+      const common = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+      if (active !== branchName || await execGit(common, worktreeDir) !== await execGit(common, this.repoPath)) {
+        throw new Error("Existing worktree does not belong to this branch and repository.");
+      }
       return { worktreeDir, branchName };
     }
 
@@ -106,9 +113,23 @@ export class GitWorktreeManager implements GitWorkspacePort {
     return { worktreeDir, branchName };
   }
 
+  async existingBranches(): Promise<Set<string>> {
+    const names = await execGit(["for-each-ref", "--format=%(refname:short)", "refs/heads/nightshift", "refs/remotes/origin/nightshift"], this.repoPath);
+    return new Set(names.split("\n").map(name => name.replace(/^origin\//, "")));
+  }
+
+  async canRetry(branch: string, sha: string): Promise<boolean> {
+    if (!branch.startsWith("nightshift/sonar-")) return false;
+    const local = await execGit(["rev-parse", "--verify", "refs/heads/" + branch], this.repoPath).catch(() => "");
+    return local === sha;
+  }
+
   async inspectDiff(worktreeDir: string): Promise<DiffStats> {
-    const trackedNumstat = await execGit(["diff", "--no-renames", "--numstat", "HEAD"], worktreeDir);
+    const base = await execGit(["merge-base", this.baseBranch, "HEAD"], worktreeDir);
+    const trackedNumstat = await execGit(["diff", "--no-renames", "--numstat", base], worktreeDir);
     const parsed = parseNumstat(trackedNumstat);
+    const pending = await execGit(["status", "--porcelain"], worktreeDir);
+    if (!pending) return { changedFiles: [], added: 0, deleted: 0, diffPreview: "" };
 
     const untrackedRaw = await execGit(
       ["ls-files", "--others", "--exclude-standard"],
@@ -130,7 +151,7 @@ export class GitWorktreeManager implements GitWorkspacePort {
       }
     }
 
-    const diffPreview = (await execGit(["diff", "--no-renames", "--stat", "HEAD"], worktreeDir)).slice(0, 1500);
+    const diffPreview = (await execGit(["diff", "--no-renames", "--stat", base], worktreeDir)).slice(0, 1500);
     return {
       changedFiles: parsed.changedFiles,
       added: parsed.added + extraAdded,
@@ -171,6 +192,10 @@ export class GitWorktreeManager implements GitWorkspacePort {
     prBody: string;
     createPr: boolean;
   }): Promise<PullRequestResult> {
+    const branch = await execGit(["branch", "--show-current"], params.worktreeDir);
+    if (branch !== params.branchName || !branch.startsWith("nightshift/sonar-") || branch === this.baseBranch) {
+      throw new Error("Refusing to publish from an unexpected branch.");
+    }
     const status = await execGit(["status", "--porcelain"], params.worktreeDir);
     if (status.length > 0) {
       await execGit(["add", "-A"], params.worktreeDir);
@@ -247,9 +272,7 @@ export class GitWorktreeManager implements GitWorkspacePort {
     deleteBranch: boolean
   ): Promise<void> {
     if (fs.existsSync(worktreeDir)) {
-      await execGit(["worktree", "remove", "--force", worktreeDir], this.repoPath).catch(() => {
-        fs.rmSync(worktreeDir, { recursive: true, force: true });
-      });
+      await execGit(["worktree", "remove", "--force", worktreeDir], this.repoPath);
     }
     if (deleteBranch) {
       await execGit(["branch", "-D", branchName], this.repoPath).catch(() => undefined);

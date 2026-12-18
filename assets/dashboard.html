@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SonarShift · Mission Control</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1019;color:#ecf3fc;margin:0 auto;padding:4vw;max-width:1320px;font:15px system-ui}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding-bottom:20px;border-bottom:1px solid #263546;font-size:20px;font-weight:650}
+small,time,label{font:12px monospace;color:#a4b5cb;letter-spacing:.05em}h1{font-size:clamp(24px,4vw,46px);letter-spacing:-.045em;margin:36px 0 6px;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0 0 16px}b,a,#mode{color:#60e5c1}strong{font-size:32px;display:block;margin-top:9px}
+section,article{background:#111c2b;border:1px solid #263548;border-radius:14px;padding:22px;min-width:0}
+main,#stats{display:grid;gap:16px;margin:24px 0;grid-template-columns:1.4fr 1fr}#stats{grid-template-columns:repeat(4,1fr)}
+.line{padding:15px 0;border-top:1px solid #263548;font-size:14px;overflow-wrap:anywhere}
+button{font:inherit;color:#dbebff;background:#203149;border:1px solid #364a64;border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#60e5c1;color:#0a1019}input{accent-color:#60e5c1;width:100%;margin:22px 0}
+.warn{color:#ffc38a}.good{color:#60e5c1}p{margin:5px 0;color:#a4b5cb}#feed{min-height:260px}
+@media(max-width:820px){main{grid-template-columns:1fr}#stats{grid-template-columns:1fr 1fr}article,section{padding:15px}}
+</style>
+<header><span><b>◉</b> SonarShift &nbsp; <small>MISSION CONTROL</small></span><small id="mode"></small></header>
+<h1 id="project"></h1><p id="stamp"></p>
+<div id="stats"></div>
+<main>
+<section><nav><h2>Review queue</h2><button id="hold" aria-pressed="false">Needs attention</button></nav><div id="queue"></div></section>
+<section><nav><h2>Shift timeline</h2><button id="play">Replay</button></nav>
+<small id="cursor"></small><input aria-label="Event position" id="slider" type="range" min="0"><div id="feed"></div></section>
+</main>
+<small>UTC · Totals and review queue reflect the latest snapshot. Replay advances one recorded event at a time.</small>
+<script>
+const data=/*SHIFT_DATA*/;
+const el=id=>document.getElementById(id);
+function add(parent,tag,text,style=""){
+  const node=document.createElement(tag);
+  node.textContent=text;node.className=style;parent.append(node);return node;
+}
+const live=data.status==="running";
+el("project").textContent=data.project;
+el("mode").textContent=live?"LIVE SNAPSHOT":"RECORDED SHIFT / "+data.status.toUpperCase();
+el("stamp").textContent="Updated "+data.updated+"    ·    Target quality gate "+data.gate;
+for(const [title,value] of [["Scan cycles",data.cycles],["Tirion runs",data.workers],["Pull requests",data.rows.filter(r=>r.pr).length],["Escalations",data.rows.filter(r=>r.status==="escalated").length]]){
+  const card=add(el("stats"),"article","");add(card,"label",title);add(card,"strong",value);
+}
+const attention=r=>r.status!=="pr_opened"||r.gate!=="passed";
+function renderQueue(filtered){
+  el("queue").replaceChildren();
+  const rows=data.rows.filter(r=>!filtered||attention(r)).sort((a,b)=>Number(attention(b))-Number(attention(a)));
+  for(const r of rows){
+    const line=add(el("queue"),"div","","line");
+    const info=add(line,"div",r.rule+" · "+r.severity);
+    add(info,"p",r.file);add(info,"small",r.attempts+" attempts · "+r.status.replaceAll("_"," "));
+    const badge=add(line,r.pr?"a":"span",r.pr?"PR #"+r.pr.split("/").pop()+" / "+r.gate:r.status.replaceAll("_"," "),attention(r)?"warn":"good");
+    if(r.pr)badge.href=r.pr;
+  }
+  if(!rows.length)add(el("queue"),"p","No matching records.");
+}
+renderQueue(false);
+el("hold").onclick=()=>{
+  const filter=el("hold").getAttribute("aria-pressed")!=="true";
+  el("hold").setAttribute("aria-pressed",String(filter));renderQueue(filter);
+};
+const slider=el("slider"),play=el("play"),count=data.events.length;
+let timer;
+function show(index){
+  slider.value=index;el("feed").replaceChildren();
+  el("cursor").textContent=count?"Event "+(index+1)+" / "+count:"Waiting for events";
+  for(const [date,phase,key,level] of data.events.slice(Math.max(0,index-8),index+1).reverse()){
+    const row=add(el("feed"),"div","","line");
+    add(row,"time",date.slice(11,19));add(row,"span",phase.replaceAll("_"," "),level==="INFO"?"":"warn");
+    if(key)add(row,"small",key);
+  }
+}
+function stop(){clearInterval(timer);timer=null;play.textContent="Replay";}
+slider.max=Math.max(0,count-1);show(count-1);
+slider.oninput=()=>{stop();show(Number(slider.value));};
+play.disabled=!count;
+play.onclick=()=>{
+  if(timer)return stop();
+  if(Number(slider.value)>=count-1)show(0);
+  play.textContent="Pause";
+  timer=setInterval(()=>{
+    if(Number(slider.value)>=count-1)return stop();
+    show(Number(slider.value)+1);
+  },500);
+};
+if(live)setInterval(()=>{if(!timer&&Number(slider.value)>=count-1)location.reload();},5000);
+</script></html>

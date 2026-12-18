@@ -19,6 +19,7 @@ export class ShiftStore {
   readonly sqlitePath: string;
 
   constructor(runsDir: string, stateDir: string, shiftId: string) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(shiftId)) throw new Error("Invalid shift ID");
     this.shiftId = shiftId;
     this.shiftDir = path.join(runsDir, shiftId);
     this.statePath = path.join(this.shiftDir, "state.json");
@@ -111,7 +112,7 @@ export class ShiftStore {
 
   countOpenedPrs(state: ShiftState): number {
     return Object.values(state.issues).filter(
-      (record) => record.status === "pr_opened" || record.status === "verified_local"
+      (record) => Boolean(record.prUrl) || record.status === "pr_opened" || record.status === "verified_local"
     ).length;
   }
 

@@ -31,11 +31,11 @@ export class RemediationMemory {
 
   async recordOutcomeLesson(record: IssueExecutionRecord): Promise<void> {
     const outcomeLabel =
-      record.status === "escalated" ? "ESCALATED_FAILURE" : "VERIFIED_SUCCESS";
+      record.status === "escalated" ? "ESCALATED_FAILURE" : "LOCAL_CHECKS_PASSED";
     const detail =
       record.status === "escalated"
         ? `Reason: ${record.escalationReason ?? record.summary}`
-        : `Fixed in ${record.attempts} attempt(s) touching ${record.changedFiles.join(", ")}. ${record.summary}`;
+        : `Passed local checks in ${record.attempts} attempt(s) touching ${record.changedFiles.join(", ")}. ${record.summary}`;
 
     await this.store.put({
       scope: "workspace",

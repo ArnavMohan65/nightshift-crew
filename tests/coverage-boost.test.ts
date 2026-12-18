@@ -161,15 +161,20 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
       openIssueCount: 0
     };
 
+    let retried = false;
     const res = await runNightShift(config, {
       shiftId: "shift-empty",
       maxCycles: 2,
       sonarClient: {
-        fetchScan: async () => ({ snapshot: emptySnap, openIssues: [] }),
+        fetchScan: async () => {
+          if (!retried) { retried = true; throw new Error("temporary outage"); }
+          return { snapshot: emptySnap, openIssues: [] };
+        },
         healthCheck: async () => ({ ok: true, detail: "ok" })
       },
       sleepFn: async () => undefined
     });
+    expect(res.state.scanFailures).toBe(1);
     expect(res.state.cyclesCompleted).toBe(2);
     expect(res.state.status).toBe("completed");
   });

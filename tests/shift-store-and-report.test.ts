@@ -137,6 +137,13 @@ describe("shift-store, morning-report, and workflow parsers", () => {
     });
     expect(invalidReview.decision).toBe("ESCALATE");
 
+    const failedWorker = parseAndEnforceVerdict({
+      rawContent: JSON.stringify({ decision: "APPROVED", confidence: "HIGH", reasoning: "ok" }),
+      gate: { ...failedGate, workerSucceeded: false, testsPassed: true },
+      issue: SAMPLE_ISSUE, attempt: 2, maxRetries: 2, changedFiles: ["src/exec.ts"]
+    });
+    expect(failedWorker.decision).toBe("ESCALATE");
+    expect(failedWorker.reasoning).toContain("Tirion failed");
     const verdictRetry = parseAndEnforceVerdict({
       rawContent: JSON.stringify({
         decision: "APPROVED",

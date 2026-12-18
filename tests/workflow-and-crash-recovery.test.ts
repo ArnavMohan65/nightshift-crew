@@ -1,14 +1,16 @@
+import { GitWorktreeManager } from "../src/integrations/git-workspace.js";
 import { commitFixture } from "./git-fixture.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ModelProvider, ModelRequest, ModelResponse } from "@future-agi/omega-core";
+import { createDeterministicProvider, createFakeSonar } from "./workflow-fixture.js";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { loadConfig } from "../src/config.js";
-import type { SonarQubePort } from "../src/integrations/sonarqube.js";
 import type { TirionWorkerPort } from "../src/integrations/tirion-worker.js";
 import { runNightShift } from "../src/runner/night-shift.js";
-import type { SonarIssue, SonarSnapshot } from "../src/types.js";
+import type { SonarIssue } from "../src/types.js";
 
 const tmpDirs: string[] = [];
 
@@ -51,84 +53,42 @@ async function createTempGitRepo(): Promise<string> {
   return repoDir;
 }
 
-function createDeterministicProvider(): ModelProvider {
-  return {
-    id: "mock-gemini",
-    supports: ["text"],
-    generate: async (request: ModelRequest): Promise<ModelResponse> => {
-      const system = request.messages.find((msg) => msg.role === "system")?.content ?? "";
-      const text = typeof system === "string" ? system : "";
-
-      if (text.includes("Triage & Planning Agent")) {
-        return {
-          model: "mock-gemini",
-          content: JSON.stringify({
-            selectedIssueKey: "ISSUE-1",
-            action: "REMEDIATE",
-            rationale: "High-priority security issue suitable for isolated overnight fix.",
-            targetFile: "src/hash.mjs",
-            proposedFixSummary: "Replace weak MD5 algorithm with SHA-256.",
-            testStrategy: "Run check.mjs verification suite.",
-            estimatedRisk: "LOW"
-          }),
-          finishReason: "stop"
-        };
-      }
-
-      if (text.includes("Security & Quality Gate Verifier")) {
-        const userText = request.messages
-          .filter((msg) => msg.role === "user")
-          .map((msg) => (typeof msg.content === "string" ? msg.content : ""))
-          .join("\n");
-        const testsFailed = userText.includes('"testsPassed":false');
-        return {
-          model: "mock-gemini",
-          content: JSON.stringify({
-            decision: testsFailed ? "RETRY" : "APPROVED",
-            confidence: "HIGH",
-            reasoning: testsFailed
-              ? "Tests failed on first attempt; requesting clean retry."
-              : "Tests passed, secrets clean, blast radius within policy.",
-            retryFeedback: testsFailed ? "Remove BROKEN marker and implement safe SHA-256 fix." : "",
-            prTitle: "fix(security): replace weak MD5 hashing with SHA-256",
-            prRiskNotes: "Low risk; isolated constant update."
-          }),
-          finishReason: "stop"
-        };
-      }
-
-      return {
-        model: "mock-gemini",
-        content:
-          "Overnight remediation completed cleanly. Verified security patches were committed on isolated branches with zero regressions.",
-        finishReason: "stop"
-      };
-    }
-  };
-}
-
-function createFakeSonar(issues: SonarIssue[]): SonarQubePort {
-  const snapshot = (): SonarSnapshot => ({
-    capturedAt: new Date().toISOString(),
-    projectKey: "demo-target",
-    qualityGateStatus: "ERROR",
-    conditions: [],
-    metrics: {
-      bugs: 1,
-      vulnerabilities: issues.length,
-      securityHotspots: 1,
-      codeSmells: 2
-    },
-    openIssueCount: issues.length
-  });
-
-  return {
-    fetchScan: async () => ({ snapshot: snapshot(), openIssues: issues }),
-    healthCheck: async () => ({ ok: true, detail: "mock ok" })
-  };
-}
-
 describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug crash recovery", () => {
+  it("repairs the same PR from cloud feedback with a bounded attempt count", async () => {
+    const repo = await createTempGitRepo();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shift-cloud-"));
+    tmpDirs.push(dir);
+    const config = loadConfig({ targetRepoPath: repo, sonarProjectKey: "demo-target",
+      stateDir: dir, runsDir: dir, maxPrsPerShift: 1, createPullRequests: true });
+    const git = new GitWorktreeManager(repo, "main", dir);
+    const publish = git.commitAndOpenPr.bind(git);
+    git.commitAndOpenPr = async params => ({
+      ...await publish({ ...params, createPr: false }), prUrl: "https://github.com/acme/demo/pull/1"
+    });
+    const issue: SonarIssue = { key: "FIX", severity: "MAJOR", rule: "js:S1", type: "BUG",
+      component: "demo:src/hash.mjs", filePath: "src/hash.mjs", tags: [], message: "Fix hash", status: "OPEN" };
+    const feedback: string[] = [];
+    const result = await runNightShift(config, {
+      shiftId: "cloud-test", maxCycles: 3, gitManager: git, sleepFn: async () => undefined,
+      modelProvider: createDeterministicProvider(), sonarClient: createFakeSonar([issue]),
+      inspectPr: async record => ({ status: "failed", sha: record.commitSha!, checkedAt: "now", findings: ["js:S2"] }),
+      tirionWorker: {
+        checkVortexStatus: async () => ({ ready: false, detail: "offline" }),
+        scanSecrets: async () => ({ clean: true, output: "clean" }),
+        remediateIssue: async ({ worktreeDir, attempt, verifierFeedback }) => {
+          feedback.push(verifierFeedback ?? "");
+          fs.writeFileSync(path.join(worktreeDir, issue.filePath), "export const version = " + attempt);
+          return { exitCode: 0, timedOut: false, durationMs: 1, summary: "fix", vortexEnabled: false,
+            changedFiles: [issue.filePath], diffAddedLines: 1, diffDeletedLines: 1, stderrSnippet: "" };
+        }
+      }
+    });
+    expect(feedback).toHaveLength(2);
+    expect(feedback[1]).toContain("js:S2");
+    expect(result.state.issues.FIX).toMatchObject({ status: "escalated", attempts: 2,
+      prUrl: "https://github.com/acme/demo/pull/1" });
+  }, 15000);
+
   it("runs retry loop via Omega workflowLoopEdge and commits verified fix on attempt 2", async () => {
     const repoDir = await createTempGitRepo();
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-run-"));
@@ -373,3 +333,17 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     expect(reportText).toContain("SEC-B");
   });
 });
+
+it("resumes a SIGKILL during verification in a fresh process without repeating Tirion", async () => {
+  const repo = await createTempGitRepo();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shift-kill-"));
+  tmpDirs.push(dir);
+  const run = (phase: string) => promisify(execFile)(process.execPath,
+    ["--import", "tsx", "tests/interrupt-worker.ts", dir, repo, phase], { timeout: 20000 });
+  await expect(run("interrupt")).rejects.toMatchObject({ signal: "SIGKILL" });
+  await run("recover");
+  const state = JSON.parse(fs.readFileSync(path.join(dir, "kill-test/state.json"), "utf8"));
+  expect(state.crashRecoveries[0].resumedThreadId).toBe("kill-test-issue-KILL");
+  expect(state.issues.KILL.status).toBe("verified_local");
+  expect(fs.readFileSync(path.join(dir, "calls"), "utf8")).toBe("1");
+}, 45000);

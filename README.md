@@ -4,7 +4,24 @@
 
 SonarShift polls SonarQube Cloud, ranks findings and asks Tirion to make small fixes in isolated Git worktrees. Omega coordinates planning, verification, retries and escalation. The crew opens pull requests for human review and writes a [morning report](./runs/shift-nightshift-6h/MORNING_REPORT.md).
 
-**What verification means here** — Local checks cover tests, secret scanning and patch scope. The security verifier must return a valid approval. Vortex readiness is diagnostic. SonarShift does not merge PRs or confirm their cloud gate. Reviewers should check SonarQube on the latest PR commit before merging.
+**What verification means here** — Local checks cover tests, secret scanning and patch scope. The security verifier must return a valid approval. Vortex readiness is diagnostic. SonarShift checks the SonarCloud GitHub App result on each PR it opens during the shift. It never merges. A passing PR check covers new code and does not prove that a pre-existing finding was resolved. Review the original finding and require the SonarQube check in repository rules before merging.
+
+### Inspect a shift
+
+```bash
+npm run nightshift -- dashboard shift-nightshift-6h
+# For a new shift, use its own ID in a second terminal
+npm run nightshift -- dashboard shift-demo-01 --watch
+```
+
+Open the printed HTML file locally. The dashboard lives under the state directory, outside the audit logs. Replay advances through recorded events, while totals and the review queue show the latest snapshot. Watch mode refreshes the export every three seconds until the shift stops. The file includes project identifiers, file names and PR links. It omits raw prompts, process output and log messages.
+
+### Cloud checks and retry policy
+
+- Each successful poll and the final check inspect this shift's PRs with `gh api`. The GitHub account needs read access to pull requests and checks. The integration expects the `sonarcloud` app and a SonarCloud EU details URL with matching project and PR parameters. Missing or ambiguous evidence stays unverified.
+- A failed check can trigger another Omega thread on the same branch if the issue is still open, the local SHA matches the reviewed PR head and attempts remain. The planner receives previous lessons and Tirion receives up to 20 open PR findings. The retry uses the original per-issue budget. A failure at the end of the shift requires human review.
+- Fresh work skips existing local or remote-tracking remediation branches and issues targeting files already touched in the shift. Refresh remote refs before starting. Deferred findings remain open. API outages back off up to five minutes. Hotspot outages are reported separately.
+- Use a fresh ID for every new run. The archived six-hour run is read-only. To exercise hard interruption locally, run `npm test -- tests/workflow-and-crash-recovery.test.ts -t SIGKILL`. The test uses a real child process, SQLite and a temporary Git repository with simulated external services.
 
 
 ---

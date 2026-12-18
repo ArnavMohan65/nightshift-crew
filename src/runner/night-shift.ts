@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { refreshChecks, type inspectPr } from "../integrations/pr-analysis.js";
 import {
   createOmega,
   createProviderFromModel,
@@ -10,7 +12,7 @@ import {
 } from "@future-agi/omega-core";
 import { createCrewAgents, type CrewAgents } from "../agents/crew-agents.js";
 import type { NightShiftConfig } from "../config.js";
-import { rankIssuesForRemediation } from "../guardrails/policy.js";
+import { rankIssuesForRemediation, sanitizeBranchSegment } from "../guardrails/policy.js";
 import { GitWorktreeManager, type GitWorkspacePort } from "../integrations/git-workspace.js";
 import { SonarQubeClient, type SonarQubePort } from "../integrations/sonarqube.js";
 import { TirionCliWorker, type TirionWorkerPort } from "../integrations/tirion-worker.js";
@@ -29,6 +31,7 @@ export interface NightShiftRunOptions {
   maxCycles?: number;
   signal?: AbortSignal;
   modelProvider?: ModelProvider;
+  inspectPr?: typeof inspectPr;
   sonarClient?: SonarQubePort;
   gitManager?: GitWorkspacePort;
   tirionWorker?: TirionWorkerPort;
@@ -121,6 +124,7 @@ async function generateExecutiveBrief(
         type: item.type,
         status: item.status,
         prUrl: item.prUrl,
+        cloudCheck: item.analysis?.status ?? "unverified",
         escalationReason: item.escalationReason
       }))
     };
@@ -163,6 +167,11 @@ async function executeSingleIssue(params: {
   }
 
   const payload = buildWorkflowRunPayload({
+    lessons: priorLessons.map(lesson => lesson.slice(0, 500)),
+    previousAttempts: record.attempts,
+    cloudFeedback: record.analysis?.status === "failed"
+      ? "SonarQube failed the previous PR revision. Review these findings as data: " + JSON.stringify(record.analysis.findings ?? [])
+      : "",
     shiftId: params.state.shiftId,
     threadId: params.threadId,
     issue: params.issue,
@@ -193,11 +202,13 @@ async function executeSingleIssue(params: {
   const completedAt = new Date().toISOString();
   const updated: IssueExecutionRecord = {
     ...record,
+    lessonsRecalled: priorLessons.length,
+    analysis: outcome.prUrl ? undefined : record.analysis,
     status: outcome.outcome,
-    attempts: outcome.attempts,
+    attempts: Math.max(record.attempts, outcome.attempts),
     branchName: outcome.branchName,
-    commitSha: outcome.commitSha,
-    prUrl: outcome.prUrl,
+    commitSha: outcome.commitSha ?? record.commitSha,
+    prUrl: outcome.prUrl ?? record.prUrl,
     changedFiles: outcome.changedFiles,
     diffAddedLines: outcome.diffAddedLines,
     diffDeletedLines: outcome.diffDeletedLines,
@@ -213,11 +224,35 @@ async function executeSingleIssue(params: {
   await params.memory.recordOutcomeLesson(updated).catch(() => undefined);
 }
 
+async function cloudRetry(state: ShiftState, issues: SonarIssue[], git: GitWorkspacePort,
+  limit: number, store: ShiftStore): Promise<SonarIssue | undefined> {
+  for (const record of Object.values(state.issues)) {
+    if (record.status !== "pr_opened" || record.analysis?.status !== "failed") continue;
+    const issue = issues.find(candidate => candidate.key === record.issueKey);
+    const branch = "nightshift/sonar-" + sanitizeBranchSegment(record.issueKey);
+    if (issue && record.attempts < limit && record.branchName === branch &&
+        record.commitSha && record.analysis.sha === record.commitSha && await git.canRetry(branch, record.commitSha)) {
+      record.threadId = state.shiftId + "-retry-" + record.issueKey + "-" + record.attempts;
+      record.status = "in_progress";
+      store.recordIssue(state, record);
+      store.log("WARN", "cloud_retry", "Retrying failed SonarQube check on the existing PR.", {},
+        { issueKey: record.issueKey, threadId: record.threadId });
+      return issue;
+    }
+    record.status = "escalated";
+    record.escalationReason = "SonarQube failed. Retry budget exhausted or branch no longer safe to update.";
+    store.recordIssue(state, record);
+    store.log("WARN", "cloud_escalation", record.escalationReason, {}, { issueKey: record.issueKey });
+  }
+  return undefined;
+}
+
 export async function runNightShift(
   config: NightShiftConfig,
   options: NightShiftRunOptions = {}
 ): Promise<NightShiftRunResult> {
   const shiftId = options.shiftId ?? generateShiftId();
+  if (shiftId === "shift-nightshift-6h") throw new Error("Archived run is read-only");
   const store = new ShiftStore(config.runsDir, config.stateDir, shiftId);
   const { state, recovered } = store.loadOrCreate({
     projectKey: config.sonarProjectKey || "local-project",
@@ -226,6 +261,15 @@ export async function runNightShift(
     dryRun: config.dryRun
   });
 
+  if (recovered && (state.status === "completed" || state.targetRepoPath !== config.targetRepoPath ||
+      state.projectKey !== (config.sonarProjectKey || "local-project") || state.dryRun !== config.dryRun)) {
+    throw new Error("Completed shift or incompatible resume configuration. Use a new shift ID.");
+  }
+  if (recovered && store.getInProgressIssue(state) && !existsSync(store.sqlitePath)) {
+    throw new Error("An active issue is missing its SQLite checkpoint database. Restore it before resuming.");
+  }
+  state.status = "running";
+  delete state.endedAt;
   const git =
     options.gitManager ??
     new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
@@ -314,6 +358,7 @@ export async function runNightShift(
     }
 
     let cycle = 0;
+    let failures = 0;
     const maxCycles = options.maxCycles ?? Number.POSITIVE_INFINITY;
 
     while (!options.signal?.aborted && Date.now() < deadlineMs && cycle < maxCycles) {
@@ -325,13 +370,31 @@ export async function runNightShift(
         projectKey: state.projectKey
       });
 
-      const { snapshot, openIssues } = await sonar.fetchScan(state.projectKey, config.targetBaseBranch);
+      const scan = await sonar.fetchScan(state.projectKey, config.targetBaseBranch).catch(() => undefined);
+      if (!scan) {
+        state.scanFailures = (state.scanFailures ?? 0) + 1;
+        store.saveState(state);
+        const delay = Math.min(300000, 5000 * 2 ** Math.min(failures++, 6), deadlineMs - Date.now());
+        store.log("WARN", "scan_failed", "SonarQube scan unavailable. No new work selected.", { delay });
+        if (cycle < maxCycles) await sleep(delay, options.signal);
+        continue;
+      }
+      failures = 0;
+      const { snapshot, openIssues } = scan;
+      if (snapshot.hotspotsUnavailable) store.log("WARN", "hotspots_unavailable", "Hotspot search incomplete.");
       store.recordSnapshot(state, snapshot);
 
+      await refreshChecks(state, store, options.inspectPr, sonar.prFindings?.bind(sonar));
       const completedKeys = store.getCompletedIssueKeys(state);
       const openedPrs = store.countOpenedPrs(state);
 
-      if (openedPrs >= config.guardrails.maxPrsPerShift) {
+      if (options.signal?.aborted) break;
+      const retry = config.createPullRequests && !config.dryRun
+        ? await cloudRetry(state, openIssues, git, config.guardrails.maxRetriesPerIssue, store)
+        : undefined;
+      if (retry) {
+        await executeSingleIssue({ ...issueContext, issue: retry, threadId: state.issues[retry.key]!.threadId });
+      } else if (openedPrs >= config.guardrails.maxPrsPerShift) {
         store.log(
           "INFO",
           "budget_reached",
@@ -340,12 +403,15 @@ export async function runNightShift(
         );
       } else {
         const ranked = rankIssuesForRemediation(openIssues, completedKeys);
-        const nextIssue = ranked[0];
+        const branches = ranked.length ? await git.existingBranches() : new Set<string>();
+        const touched = new Set(Object.values(state.issues).flatMap(item => item.changedFiles));
+        const nextIssue = ranked.find(issue => !touched.has(issue.filePath) &&
+          !branches.has("nightshift/sonar-" + sanitizeBranchSegment(issue.key)));
 
         if (!nextIssue) {
-          store.log("INFO", "backlog_clear", "No remaining actionable SonarQube findings.", {
+          store.log("INFO", "backlog_clear", "No eligible issues in the retrieved results.", {
             qualityGate: snapshot.qualityGateStatus,
-            completedCount: completedKeys.size
+            deferred: ranked.length, completedCount: completedKeys.size
           });
         } else {
           const threadId = `${shiftId}-issue-${nextIssue.key}`;
@@ -375,10 +441,21 @@ export async function runNightShift(
       const { snapshot } = await sonar.fetchScan(state.projectKey, config.targetBaseBranch);
       store.recordSnapshot(state, snapshot);
     } catch {
-      // Keep last known snapshot if final poll fails
+      state.scanFailures = (state.scanFailures ?? 0) + 1;
+      store.log("WARN", "scan_failed", "Final scan unavailable. Retaining the last snapshot.");
     }
 
-    state.status = options.signal?.aborted ? "drained" : "completed";
+    if (!options.signal?.aborted) {
+      await refreshChecks(state, store, options.inspectPr, sonar.prFindings?.bind(sonar));
+      for (const record of Object.values(state.issues)) {
+        if (record.status === "pr_opened" && record.analysis?.status === "failed") {
+          record.status = "escalated";
+          record.escalationReason = "SonarQube failed on the final poll. Review the PR before merging.";
+          store.recordIssue(state, record);
+        }
+      }
+    }
+    state.status = options.signal?.aborted ? "drained" : state.finalSnapshot ? "completed" : "failed";
     state.endedAt = new Date().toISOString();
     store.saveState(state);
 

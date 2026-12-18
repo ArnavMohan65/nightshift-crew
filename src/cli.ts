@@ -9,6 +9,7 @@ import { GitWorktreeManager } from "./integrations/git-workspace.js";
 import { SonarQubeClient } from "./integrations/sonarqube.js";
 import { TirionCliWorker } from "./integrations/tirion-worker.js";
 import { ShiftStore } from "./persistence/shift-store.js";
+import { exportDashboard } from "./reporting/dashboard.js";
 import { generateMorningReport, writeMorningReportFiles } from "./reporting/morning-report.js";
 import { runNightShift } from "./runner/night-shift.js";
 import { runNightlySchedule } from "./scheduler/cron.js";
@@ -213,6 +214,7 @@ export function runRegenerateReport(shiftId: string, overrides: ConfigOverrides)
     model: config.model,
     dryRun: config.dryRun
   });
+  if (shiftId === "shift-nightshift-6h") throw new Error("Archived run is read-only");
   const report = generateMorningReport(state);
   writeMorningReportFiles(store.morningReportPath, store.morningReportJsonPath, report);
   console.log(`Morning Report written to ${store.morningReportPath}`);
@@ -228,6 +230,7 @@ export function formatHelpText(): string {
       "  resume <shiftId> [opts]   Resume an interrupted shift from Omega SQLite checkpoints",
       "  schedule [options]        Run shifts automatically on a recurring UTC cron schedule (Recipe 41)",
       "  status <shiftId>          Inspect durable state for a shift",
+      "  dashboard <shiftId>       Export live snapshot or replay to .nightshift/dashboards",
       "  report <shiftId>          Regenerate MORNING_REPORT.md for a shift",
       "  doctor                    Verify Tirion, Vortex, Omega, GitHub, and SonarQube setup",
       "  diagram                   Export the live Omega workflow graph as Mermaid",
@@ -272,6 +275,27 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
         return;
       }
       runStatus(shiftId, overrides);
+      return;
+    }
+    case "dashboard": {
+      const id = parsed.positional[0];
+      if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error("Expected a shift ID");
+      const config = loadConfig(overrides);
+      if (!fs.existsSync(path.join(config.runsDir, id, "state.json"))) throw new Error("Unknown shift");
+      const store = new ShiftStore(config.runsDir, config.stateDir, id);
+      const render = () => exportDashboard(store, path.join(config.stateDir, "dashboards"));
+      console.log(render());
+      if (parsed.flags.watch === true) {
+        const timer = setInterval(() => {
+          try {
+            render();
+            const state = JSON.parse(fs.readFileSync(store.statePath, "utf8")) as ShiftState;
+            if (state.status !== "running") clearInterval(timer);
+          } catch {
+            console.warn("Snapshot unavailable. Retrying on next refresh.");
+          }
+        }, 3000);
+      }
       return;
     }
     case "report": {

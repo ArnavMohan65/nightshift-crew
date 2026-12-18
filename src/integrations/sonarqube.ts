@@ -20,6 +20,7 @@ interface SonarScan {
 
 export interface SonarQubePort {
   fetchScan(projectKey: string, branch?: string): Promise<SonarScan>;
+  prFindings?(project: string, number: string): Promise<string[]>;
   healthCheck(projectKey: string): Promise<{ ok: boolean; detail: string }>;
 }
 
@@ -118,7 +119,7 @@ export class SonarQubeClient implements SonarQubePort {
       headers.Authorization = `Bearer ${this.token}`;
     }
 
-    const response = await this.fetchFn(url, { method: "GET", headers });
+    const response = await this.fetchFn(url, { method: "GET", headers, signal: AbortSignal.timeout(15000) });
     if (!response.ok) {
       const body = await response.text().catch(() => "");
       throw new Error(
@@ -129,20 +130,34 @@ export class SonarQubeClient implements SonarQubePort {
     return (await response.json()) as T;
   }
 
-  async fetchOpenIssues(projectKey: string, branch?: string): Promise<SonarIssue[]> {
-    const issuePayload = await this.requestJson<{ issues?: RawSonarIssue[] }>(
-      "/api/issues/search",
-      {
-        componentKeys: projectKey,
-        organization: this.organization,
-        branch,
-        statuses: "OPEN,CONFIRMED,REOPENED",
-        types: "VULNERABILITY,BUG,CODE_SMELL",
-        ps: "100"
-      }
-    );
+  private async pages<T>(key: "issues" | "hotspots", params: Record<string, string | undefined>): Promise<T[]> {
+    const items: T[] = [];
+    for (let page = 1; page <= 100; page++) {
+      const data = await this.requestJson<{ issues?: T[]; hotspots?: T[]; paging?: { total: number } }>(
+        "/api/" + key + "/search", { ...params, ps: "100", p: String(page) }
+      );
+      const rows = data[key];
+      if (!Array.isArray(rows)) throw new Error("Invalid SonarQube " + key + " response");
+      items.push(...rows);
+      if (!data.paging || items.length >= data.paging.total) return items;
+      if (!rows.length) break;
+    }
+    throw new Error("Incomplete SonarQube " + key + " search");
+  }
 
-    const mappedIssues: SonarIssue[] = (issuePayload.issues ?? []).map((item) => ({
+  async fetchOpenIssues(projectKey: string, branch?: string): Promise<SonarIssue[]> {
+    return (await this.backlog(projectKey, branch)).openIssues;
+  }
+
+  private async backlog(projectKey: string, branch?: string) {
+    const common = { organization: this.organization, branch };
+    const [issues, hotspots] = await Promise.all([
+      this.pages<RawSonarIssue>("issues", { ...common, componentKeys: projectKey,
+        statuses: "OPEN,CONFIRMED,REOPENED", types: "VULNERABILITY,BUG,CODE_SMELL" }),
+      this.pages<RawSonarHotspot>("hotspots", { ...common, projectKey, status: "TO_REVIEW" })
+        .catch(() => undefined)
+    ]);
+    const mappedIssues: SonarIssue[] = issues.map((item) => ({
       key: item.key,
       rule: item.rule,
       severity: normalizeSeverity(item.severity),
@@ -156,45 +171,23 @@ export class SonarQubeClient implements SonarQubePort {
       status: item.status ?? "OPEN"
     }));
 
-    const hotspots = await this.fetchOpenHotspotsSafe(projectKey, branch);
-    return [...mappedIssues, ...hotspots];
-  }
-
-  private async fetchOpenHotspotsSafe(
-    projectKey: string,
-    branch?: string
-  ): Promise<SonarIssue[]> {
-    try {
-      const hotspotPayload = await this.requestJson<{ hotspots?: RawSonarHotspot[] }>(
-        "/api/hotspots/search",
-        {
-          projectKey,
-          organization: this.organization,
-          branch,
-          status: "TO_REVIEW",
-          ps: "50"
-        }
-      );
-
-      return (hotspotPayload.hotspots ?? []).map((item) => ({
-        key: item.key,
-        rule: item.ruleKey,
-        severity: normalizeSeverity(item.vulnerabilityProbability),
-        type: "SECURITY_HOTSPOT" as const,
-        component: item.component,
-        filePath: normalizeComponentPath(item.component, projectKey),
-        line: item.line,
-        message: item.message,
-        tags: ["security-hotspot"],
-        status: item.status ?? "TO_REVIEW"
-      }));
-    } catch {
-      return [];
-    }
+    const mappedHotspots = (hotspots ?? []).map((item) => ({
+      key: item.key,
+      rule: item.ruleKey,
+      severity: normalizeSeverity(item.vulnerabilityProbability),
+      type: "SECURITY_HOTSPOT" as const,
+      component: item.component,
+      filePath: normalizeComponentPath(item.component, projectKey),
+      line: item.line,
+      message: item.message,
+      tags: ["security-hotspot"],
+      status: item.status ?? "TO_REVIEW"
+    }));
+    return { openIssues: [...mappedIssues, ...mappedHotspots], hotspotsUnavailable: !hotspots };
   }
 
   async fetchScan(projectKey: string, branch?: string): Promise<SonarScan> {
-    const [gatePayload, measuresPayload, openIssues] = await Promise.all([
+    const [gatePayload, measuresPayload, { openIssues, hotspotsUnavailable }] = await Promise.all([
       this.requestJson<{
         projectStatus?: {
           status?: "OK" | "WARN" | "ERROR" | "NONE";
@@ -216,7 +209,7 @@ export class SonarQubeClient implements SonarQubePort {
         metricKeys:
           "bugs,vulnerabilities,security_hotspots,code_smells,coverage,duplicated_lines_density"
       }),
-      this.fetchOpenIssues(projectKey, branch)
+      this.backlog(projectKey, branch)
     ]);
 
     const measureMap = new Map<string, number>();
@@ -240,9 +233,18 @@ export class SonarQubeClient implements SonarQubePort {
         coverage: measureMap.get("coverage"),
         duplicatedLinesDensity: measureMap.get("duplicated_lines_density")
       },
+      hotspotsUnavailable,
       openIssueCount: openIssues.length
     };
     return { snapshot, openIssues };
+  }
+
+  async prFindings(project: string, number: string): Promise<string[]> {
+    const { issues } = await this.requestJson<{ issues: RawSonarIssue[] }>("/api/issues/search", {
+      componentKeys: project, pullRequest: number, resolved: "false", ps: "20"
+    });
+    return issues.map(({ rule, component, line }) =>
+      `${rule} at ${normalizeComponentPath(component, project)}:${line ?? "?"}`);
   }
 
   async healthCheck(projectKey: string): Promise<{ ok: boolean; detail: string }> {

@@ -79,7 +79,7 @@ describe("cli helpers and commands", () => {
     expect(mermaid).toContain("n_tirion_solver");
   });
 
-  it("formats safe shift status, regenerates morning report, and handles missing shifts", () => {
+  it("formats safe shift status, regenerates morning report, and handles missing shifts", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
@@ -122,6 +122,14 @@ describe("cli helpers and commands", () => {
       completedAt: "2026-12-18T00:02:00Z"
     });
 
+    vi.stubEnv("NIGHTSHIFT_RUNS_DIR", runsDir);
+    vi.stubEnv("NIGHTSHIFT_STATE_DIR", stateDir);
+    store.log("INFO", "verify_gate", "PRIVATE LOG MESSAGE");
+    await runCli(["dashboard", state.shiftId]);
+    const page = fs.readFileSync(path.join(stateDir, "dashboards", state.shiftId + ".html"), "utf8");
+    expect(page).toContain("verify_gate");
+    expect(page).not.toContain("PRIVATE LOG MESSAGE");
+    expect(page).not.toContain(root);
     const summary = formatSafeShiftSummary(state);
     expect(summary.shiftId).toBe("shift-cli-test");
     expect(summary.crashRecoveryCount).toBe(0);
