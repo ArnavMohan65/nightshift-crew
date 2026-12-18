@@ -1,0 +1,180 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { loadConfig } from "../src/config.js";
+import { GitWorktreeManager } from "../src/integrations/git-workspace.js";
+import { SonarQubeClient } from "../src/integrations/sonarqube.js";
+import { generateMorningReport } from "../src/reporting/morning-report.js";
+import { abortableSleep, runNightShift } from "../src/runner/night-shift.js";
+import type { ShiftState, SonarSnapshot } from "../src/types.js";
+
+const tmpDirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of tmpDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe("additional branch coverage for git-workspace, sonarqube, reporting, and night-shift", () => {
+  it("covers all SonarQube severity/type mappings and hotspot failure fallback", async () => {
+    const fetchFn = (async (input: string | URL | Request) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      if (url.pathname === "/api/hotspots/search") {
+        return new Response("forbidden", { status: 403 });
+      }
+      if (url.pathname === "/api/issues/search") {
+        return new Response(
+          JSON.stringify({
+            issues: [
+              { key: "1", rule: "r1", severity: "BLOCKER", type: "VULNERABILITY", component: "p:a.ts", message: "m1" },
+              { key: "2", rule: "r2", severity: "CRITICAL", type: "BUG", component: "p:b.ts", message: "m2" },
+              { key: "3", rule: "r3", severity: "MAJOR", type: "SECURITY_HOTSPOT", component: "other:c.ts", message: "m3" },
+              { key: "4", rule: "r4", severity: "MINOR", type: "CODE_SMELL", component: "plain.ts", message: "m4" },
+              { key: "5", rule: "r5", severity: "UNKNOWN", type: "OTHER", component: "p:e.ts", message: "m5" }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.pathname === "/api/qualitygates/project_status") {
+        return new Response(JSON.stringify({ projectStatus: { status: "OK", conditions: [] } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ component: { measures: [] } }), { status: 200 });
+    }) as typeof fetch;
+
+    const client = new SonarQubeClient({
+      baseUrl: "https://sonarcloud.io///",
+      fetchFn
+    });
+
+    const issues = await client.fetchOpenIssues("p");
+    expect(issues).toHaveLength(5);
+    expect(issues.map((i) => i.severity)).toEqual(["BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"]);
+    expect(issues.map((i) => i.type)).toEqual([
+      "VULNERABILITY",
+      "BUG",
+      "SECURITY_HOTSPOT",
+      "CODE_SMELL",
+      "CODE_SMELL"
+    ]);
+    expect(issues[2]?.filePath).toBe("c.ts");
+    expect(issues[3]?.filePath).toBe("plain.ts");
+  });
+
+  it("handles worktree reuse, untracked files, failing tests, and cleanup cleanly", async () => {
+    const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-git-"));
+    const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-git-state-"));
+    tmpDirs.push(repoDir, stateDir);
+
+    execFileSync("git", ["init", "-b", "main"], { cwd: repoDir });
+    execFileSync("git", ["config", "user.email", "bot@example.com"], { cwd: repoDir });
+    execFileSync("git", ["config", "user.name", "Bot"], { cwd: repoDir });
+    fs.writeFileSync(path.join(repoDir, "index.js"), "export const x = 1;\n");
+    execFileSync("git", ["add", "-A"], { cwd: repoDir });
+    execFileSync("git", ["commit", "-m", "init"], { cwd: repoDir });
+
+    const git = new GitWorktreeManager(repoDir, "main", stateDir);
+    const first = await git.prepareWorktree("KEY-1");
+    // Reuse existing worktree directory
+    const second = await git.prepareWorktree("KEY-1");
+    expect(second.worktreeDir).toBe(first.worktreeDir);
+
+    // Add untracked file and inspect diff
+    fs.writeFileSync(path.join(first.worktreeDir, "new-file.js"), "line1\nline2\n");
+    const diff = await git.inspectDiff(first.worktreeDir);
+    expect(diff.changedFiles).toContain("new-file.js");
+    expect(diff.added).toBeGreaterThanOrEqual(2);
+
+    // Verify failing test command capture
+    const failTest = await git.runTests(first.worktreeDir, "node -e 'process.exit(1)'");
+    expect(failTest.passed).toBe(false);
+
+    // Commit locally with createPr=true on a repo without remote (safe fallback)
+    const prRes = await git.commitAndOpenPr({
+      worktreeDir: first.worktreeDir,
+      branchName: first.branchName,
+      commitMessage: "test commit",
+      prTitle: "test pr",
+      prBody: "body",
+      createPr: true
+    });
+    expect(prRes.commitSha.length).toBeGreaterThan(6);
+    expect(prRes.prUrl).toBeUndefined();
+
+    // Cleanup without deleting branch, then re-attach existing branch, then delete branch
+    await git.cleanupWorktree(first.worktreeDir, first.branchName, false);
+    const third = await git.prepareWorktree("KEY-1");
+    expect(fs.existsSync(third.worktreeDir)).toBe(true);
+    await git.cleanupWorktree(third.worktreeDir, third.branchName, true);
+    expect(fs.existsSync(third.worktreeDir)).toBe(false);
+  });
+
+  it("formats offline/hours/seconds Morning Report and handles empty backlog + abortableSleep", async () => {
+    const controller = new AbortController();
+    const sleepPromise = abortableSleep(5000, controller.signal);
+    controller.abort();
+    await sleepPromise;
+    await abortableSleep(0);
+
+    const state: ShiftState = {
+      shiftId: "shift-hours",
+      startedAt: "2026-12-18T00:00:00Z",
+      updatedAt: "2026-12-18T06:15:30Z",
+      endedAt: "2026-12-18T06:15:30Z",
+      status: "completed",
+      projectKey: "demo",
+      targetRepoPath: "/tmp/demo",
+      model: "echo",
+      dryRun: true,
+      issues: {},
+      crashRecoveries: [],
+      cyclesCompleted: 12,
+      totalTirionInvocations: 0,
+      totalTestsRun: 0
+    };
+
+    const report = generateMorningReport(state);
+    expect(report.markdown).toContain("6h 15m 30s");
+    expect(report.markdown).toContain("Backlog is clean");
+    expect(report.markdown).toContain("No SonarQube Cloud snapshot");
+
+    // Empty backlog shift run with echo model
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-empty-"));
+    tmpDirs.push(root);
+    const config = loadConfig({
+      targetRepoPath: root,
+      sonarProjectKey: "demo",
+      model: "echo",
+      runsDir: path.join(root, "runs"),
+      stateDir: path.join(root, "state"),
+      durationMinutes: 1,
+      pollIntervalSeconds: 1,
+      createPullRequests: false
+    });
+
+    const emptySnap: SonarSnapshot = {
+      capturedAt: new Date().toISOString(),
+      projectKey: "demo",
+      qualityGateStatus: "OK",
+      conditions: [],
+      metrics: { bugs: 0, vulnerabilities: 0, securityHotspots: 0, codeSmells: 0 },
+      openIssueCount: 0
+    };
+
+    const res = await runNightShift(config, {
+      shiftId: "shift-empty",
+      maxCycles: 2,
+      sonarClient: {
+        fetchOpenIssues: async () => [],
+        fetchSnapshot: async () => emptySnap,
+        healthCheck: async () => ({ ok: true, detail: "ok" })
+      },
+      sleepFn: async () => undefined
+    });
+    expect(res.state.cyclesCompleted).toBe(2);
+    expect(res.state.status).toBe("completed");
+  });
+});

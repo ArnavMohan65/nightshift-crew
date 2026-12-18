@@ -286,7 +286,9 @@ export class TirionCliWorker implements TirionWorkerPort {
         stream.write(chunk);
       }
     });
-    stream.end();
+    await new Promise<void>((resolve) => {
+      stream.end(() => resolve());
+    });
 
     const diff = await this.diffInspector(params.worktreeDir);
     const summary = extractSummaryFromResultFile(resultFilePath, output.stdout);
