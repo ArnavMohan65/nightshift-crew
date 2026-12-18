@@ -2,6 +2,8 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { expect, it, vi } from "vitest";
+import * as preflight from "../src/runner/preflight.js";
+import * as analysis from "../src/integrations/pr-analysis.js";
 import { runCli } from "../src/cli.js";
 import { loadConfig } from "../src/config.js";
 import { reviewPrs } from "../src/runner/review.js";
@@ -32,6 +34,17 @@ it("tests individual snapshots and finds pairwise conflicts without touching the
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     await runCli(["review-prs", "--local", "--target-repo", dir]);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("not run"));
+    const sha = (await readFile(path.join(dir, ".git/refs/heads/a"), "utf8")).trim();
+    const head = { number: 7, url: "https://github.com/demo/test/pull/7", headRefName: "nightshift/sonar-a",
+      headRefOid: sha, isCrossRepository: false };
+    vi.spyOn(preflight, "listOpenPrs").mockResolvedValue([head, { ...head, number: 8, isCrossRepository: true }]);
+    vi.spyOn(analysis, "createInspector").mockReturnValue(async () => ({
+      status: "failed", checkedAt: "now", sha
+    }));
+    const live = await reviewPrs(config, false, false);
+    expect(live).toContain("#7 " + sha.slice(0, 8));
+    expect(live).not.toContain("#8 ");
+    expect(live).toContain("failed | — | — | Hold");
     expect(await readFile(file, "utf8")).toBe("uncommitted");
   } finally {
     vi.restoreAllMocks();
