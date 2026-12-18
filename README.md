@@ -106,7 +106,7 @@ npm run build
 
 Run `npm run nightshift -- preflight` from the submission repository. It tests the configured target base commit in a temporary detached worktree with a minimal environment, checks GitHub permissions and remote branch alignment, counts SonarQube findings without existing local or remote-tracking branches, and checks Gemini DNS, key presence and the Tirion executable. Refresh the target's remote-tracking refs first. The target must be trusted and its test command must work in a clean checkout.
 
-The command returns a nonzero exit code on blockers, including no eligible work. It does not create a shift or PR, validate Gemini billing, or prove that GitHub checks will arrive. Follow a successful preflight with a short live shift capped at one PR. Verify the SonarCloud check on that commit before the six-hour run. If every scan fails, the report marks backlog and gate status unknown.
+The command returns a nonzero exit code on blockers, including no eligible work. If existing branches cover every finding, it lists matching open PRs and checks their current SonarCloud results without changing branches or PRs. A missing match or pending result requires review. It does not create a shift or PR, validate Gemini billing, or prove that GitHub checks will arrive. Follow a successful preflight with a short live shift capped at one PR. Verify the SonarCloud check on that commit before the six-hour run. If every scan fails, the report marks backlog and gate status unknown.
 
 ### Run an Overnight Shift (Default: 6 Hours)
 ```bash

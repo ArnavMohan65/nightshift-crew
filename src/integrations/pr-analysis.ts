@@ -32,7 +32,9 @@ function matches(check: Check, project: string, number: string, sha: string) {
     url.searchParams.get("pullRequest") === number;
 }
 
-export async function inspectPr(item: IssueExecutionRecord, project: string, api = github): Promise<PrAnalysis> {
+type PrHead = Pick<IssueExecutionRecord, "prUrl" | "commitSha" | "branchName">;
+
+export async function inspectPr(item: PrHead, project: string, api = github): Promise<PrAnalysis> {
   const sha = item.commitSha ?? "";
   const stamp = { sha, checkedAt: new Date().toISOString() };
   const match = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)$/.exec(item.prUrl ?? "");

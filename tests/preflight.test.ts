@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { loadConfig } from "../src/config.js";
-import { baseline, preflight } from "../src/runner/preflight.js";
+import { auditBranches, baseline, preflight } from "../src/runner/preflight.js";
 import { commitFixture, runGit } from "./git-fixture.js";
 
 afterEach(() => {
@@ -30,6 +30,10 @@ it("checks the committed base independently of local edits and rejects a failing
     });
     const results = await preflight(config);
     expect(results.map(result => result.ok)).toEqual([true, true, true, false, true]);
+    await runGit(dir, "branch", "nightshift/sonar-a");
+    const blocked = await preflight(config);
+    expect(blocked[2]).toMatchObject({ ok: false, detail: expect.stringContaining("0 eligible of 1 open, 1 deferred") });
+    expect(blocked[2]).toMatchObject({ detail: expect.stringContaining("PR lookup unavailable") });
     await runGit(dir, "commit", "-am", "break baseline");
     await expect(baseline(config)).rejects.toThrow();
   } finally {
@@ -44,4 +48,18 @@ it("reports all blockers without printing subprocess errors or credentials", asy
   });
   expect(results.filter(check => !check.ok)).toHaveLength(5);
   expect(JSON.stringify(results)).not.toContain("private-data");
+});
+
+it("audits current PR heads without treating forks or missing PRs as eligible work", async () => {
+  const config = loadConfig({ sonarProjectKey: "demo" }, {});
+  const head = { number: 3, headRefName: "nightshift/sonar-a", headRefOid: "a".repeat(40),
+    url: "https://github.com/acme/demo/pull/3", isCrossRepository: false };
+  const list = async () => [head, { ...head, headRefName: "nightshift/sonar-b", isCrossRepository: true }];
+  const inspect = vi.fn().mockResolvedValue({ status: "passed" });
+  const result = await auditBranches(config, new Set(["nightshift/sonar-a", "nightshift/sonar-b"]), list, inspect);
+  expect(inspect).toHaveBeenCalledExactlyOnceWith({
+    prUrl: head.url, commitSha: head.headRefOid, branchName: head.headRefName
+  }, "demo");
+  expect(result).toContain("#3 aaaaaaaa passed");
+  expect(result).toContain("No matching open PR found for nightshift/sonar-b");
 });

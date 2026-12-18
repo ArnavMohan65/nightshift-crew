@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import type { NightShiftConfig } from "../config.js";
 import { sanitizeBranchSegment } from "../guardrails/policy.js";
 import { GitWorktreeManager } from "../integrations/git-workspace.js";
+import { inspectPr } from "../integrations/pr-analysis.js";
 import { SonarQubeClient } from "../integrations/sonarqube.js";
 
 const run = promisify(execFile);
@@ -49,15 +50,58 @@ async function github(config: NightShiftConfig) {
     ["WRITE", "MAINTAIN", "ADMIN"].includes(repo.stdout.trim());
 }
 
+interface OpenPr {
+  number: number;
+  url: string;
+  headRefName: string;
+  headRefOid: string;
+  isCrossRepository: boolean;
+}
+
+async function listOpenPrs(config: NightShiftConfig): Promise<OpenPr[]> {
+  const { stdout } = await run("gh", [
+    "pr", "list", "--state", "open", "--base", config.targetBaseBranch, "--limit", "100",
+    "--json", "number,url,headRefName,headRefOid,isCrossRepository"
+  ], { cwd: config.targetRepoPath, timeout: 15000 });
+  return JSON.parse(stdout);
+}
+
+export async function auditBranches(config: NightShiftConfig, branches: Set<string>,
+  list = listOpenPrs, inspect = inspectPr) {
+  const prs = await list(config).catch(() => undefined);
+  if (!prs) return "GitHub PR lookup unavailable. Existing branches remain protected.";
+  const matched = prs.filter(pr => !pr.isCrossRepository && branches.has(pr.headRefName));
+  const lines = [];
+  for (const pr of matched.slice(0, 20)) {
+    const head = { prUrl: pr.url, commitSha: pr.headRefOid, branchName: pr.headRefName };
+    const check = await inspect(head, config.sonarProjectKey).catch(() => undefined);
+    lines.push("  #" + pr.number + " " + pr.headRefOid.slice(0, 8) + " " + (check?.status ?? "unavailable"));
+  }
+  const covered = new Set(matched.map(pr => pr.headRefName));
+  const unmatched = [...branches].filter(branch => !covered.has(branch));
+  return [
+    matched.length + " matching open PRs (first 100 open PRs searched, up to 20 checks shown)",
+    ...lines,
+    ...unmatched.slice(0, 10).map(branch => "  No matching open PR found for " + branch)
+  ].join("\n");
+}
+
 async function backlog(config: NightShiftConfig) {
   const client = new SonarQubeClient({ baseUrl: config.sonarBaseUrl, token: config.sonarToken,
     organization: config.sonarOrganization });
   const git = new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
   const { snapshot, openIssues } = await client.fetchScan(config.sonarProjectKey, config.targetBaseBranch);
   const branches = await git.existingBranches();
-  const count = openIssues.filter(issue => !branches.has("nightshift/sonar-" + sanitizeBranchSegment(issue.key))).length;
-  return { ok: count > 0 && !snapshot.hotspotsUnavailable, detail: count + " eligible, hotspots " +
-    (snapshot.hotspotsUnavailable ? "unavailable" : "checked") };
+  const names = openIssues.map(issue => "nightshift/sonar-" + sanitizeBranchSegment(issue.key));
+  const blocked = names.filter(name => branches.has(name));
+  const count = names.length - blocked.length;
+  const detail = [
+    count + " eligible of " + names.length + " open, " + blocked.length + " deferred by existing branches",
+    "hotspots " + (snapshot.hotspotsUnavailable ? "unavailable" : "checked")
+  ].join(", ");
+  const audit = count === 0 && blocked.length > 0
+    ? "\n" + await auditBranches(config, new Set(blocked)) : "";
+  return { ok: count > 0 && !snapshot.hotspotsUnavailable, detail: detail + audit };
 }
 
 async function model(config: NightShiftConfig) {
