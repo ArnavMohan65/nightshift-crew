@@ -128,9 +128,22 @@ describe("cli helpers and commands", () => {
     await expect(runCli(["resume", "unknown"])).rejects.toThrow("unknown shift");
     expect(fs.existsSync(path.join(runsDir, "unknown"))).toBe(false);
     await expect(runCli(["run", "--shift-id", state.shiftId])).rejects.toThrow("Existing shift");
-    await runCli(["dashboard", state.shiftId]);
+    await expect(runCli(["dashboard", "../invalid"])).rejects.toThrow("Expected a shift ID");
+    await expect(runCli(["dashboard", "unknown"])).rejects.toThrow("Unknown shift");
+    vi.useFakeTimers();
+    try {
+      await runCli(["dashboard", state.shiftId, "--watch"]);
+      expect(vi.getTimerCount()).toBe(1);
+      state.status = "completed";
+      store.saveState(state);
+      vi.advanceTimersByTime(3000);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
     const page = fs.readFileSync(path.join(stateDir, "dashboards", state.shiftId + ".html"), "utf8");
     expect(page).toContain("verify_gate");
+    expect(page).toContain('"status":"completed"');
     expect(page).not.toContain("PRIVATE LOG MESSAGE");
     expect(page).not.toContain(root);
     const summary = formatSafeShiftSummary(state);
