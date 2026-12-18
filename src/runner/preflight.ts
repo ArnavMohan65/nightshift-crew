@@ -58,7 +58,7 @@ interface OpenPr {
   isCrossRepository: boolean;
 }
 
-async function listOpenPrs(config: NightShiftConfig): Promise<OpenPr[]> {
+export async function listOpenPrs(config: NightShiftConfig): Promise<OpenPr[]> {
   const { stdout } = await run("gh", [
     "pr", "list", "--state", "open", "--base", config.targetBaseBranch, "--limit", "100",
     "--json", "number,url,headRefName,headRefOid,isCrossRepository"

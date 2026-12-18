@@ -12,6 +12,7 @@ import { ShiftStore } from "./persistence/shift-store.js";
 import { exportDashboard } from "./reporting/dashboard.js";
 import { generateMorningReport, writeMorningReportFiles } from "./reporting/morning-report.js";
 import { preflight } from "./runner/preflight.js";
+import { reviewPrs } from "./runner/review.js";
 import { runNightShift } from "./runner/night-shift.js";
 import { runNightlySchedule } from "./scheduler/cron.js";
 import type { ShiftState } from "./types.js";
@@ -233,6 +234,7 @@ export function formatHelpText(): string {
       "  status <shiftId>          Inspect durable state for a shift",
       "  dashboard <shiftId>       Export live snapshot or replay to .nightshift/dashboards",
       "  report <shiftId>          Regenerate MORNING_REPORT.md for a shift",
+      "  review-prs [--local] [--test]  Inspect automated PRs in a disposable repository",
       "  preflight                 Test the configured base branch and check live shift prerequisites",
       "  doctor                    Verify Tirion, Vortex, Omega, GitHub, and SonarQube setup",
       "  diagram                   Export the live Omega workflow graph as Mermaid",
@@ -263,6 +265,9 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
   const overrides = buildOverrides(parsed.flags);
 
   switch (parsed.command) {
+    case "review-prs":
+      console.log(await reviewPrs(loadConfig(overrides), parsed.flags.local === true, parsed.flags.test === true));
+      return;
     case "preflight": {
       const results = await preflight(loadConfig(overrides));
       for (const check of results) {

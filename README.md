@@ -102,6 +102,19 @@ npm run test:coverage
 npm run build
 ```
 
+### Review existing remediation PRs
+
+When all findings already have branches, refresh the target repository with `git fetch origin` and check that its local base branch is current. Run these commands from SonarShift.
+
+```sh
+npm run --silent nightshift -- review-prs
+npm run --silent nightshift -- review-prs --local --test
+```
+
+Both commands simulate merges against the local base commit in a disposable Git mirror. The default mode queries up to 100 open GitHub PRs, selects same-repository SonarShift heads, and inspects their cloud checks. Their commits must be available locally. The offline `--local` mode uses origin tracking refs and cannot establish current PR or gate status.
+
+Only use `--test` for trusted code. It runs the configured target test command for each clean individual merge in a temporary worktree. The worktree provides filesystem separation, not a security sandbox. Pairwise comparisons check Git conflicts and shared paths. They do not test every combination. Review flags highlight potential changes to pricing, encryption, digests and TLS for human inspection. The command writes Markdown to stdout and never publishes changes.
+
 ### Check readiness before a live shift
 
 Run `npm run nightshift -- preflight` from the submission repository. It tests the configured target base commit in a temporary detached worktree with a minimal environment, checks GitHub permissions and remote branch alignment, counts SonarQube findings without existing local or remote-tracking branches, and checks Gemini DNS, key presence and the Tirion executable. Refresh the target's remote-tracking refs first. The target must be trusted and its test command must work in a clean checkout.
