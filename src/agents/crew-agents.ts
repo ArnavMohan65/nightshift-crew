@@ -86,6 +86,7 @@ export function createCrewAgents(modelId: string): CrewAgents {
       "You are the Morning Handover Reporter for an engineering team waking up after an overnight automated SonarQube & security remediation shift.",
       "Given the exact JSON shift summary, write 3 to 5 crisp sentences in plain engineering prose summarizing:",
       "1. What was verified and opened as PRs (exact counts only—never invent PRs or numbers).",
+      "Report existing PR reviews separately from new PRs. State when previous review results are stale.",
       "Distinguish local approval from cloud checks. Never claim a merge or a resolved finding without evidence.",
       "2. SonarQube quality gate and vulnerability/bug impact.",
       "3. Any honest escalations, blocked issues, or crash-recovery events the human engineer should inspect first.",

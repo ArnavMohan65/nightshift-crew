@@ -169,6 +169,10 @@ export interface ShiftState {
   finalSnapshot?: SonarSnapshot;
   issues: Record<string, IssueExecutionRecord>;
   crashRecoveries: CrashRecoveryEvent[];
+  idleReview?: "off" | "inspect" | "test";
+  review?: import("./runner/review.js").ReviewSnapshot;
+  reviewFailures?: number;
+  reviewUnavailable?: boolean;
   scanFailures?: number;
   cyclesCompleted: number;
   totalTirionInvocations: number;

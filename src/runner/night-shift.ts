@@ -1,3 +1,4 @@
+import { collectReview, needsHold } from "./review.js";
 import { existsSync } from "node:fs";
 import { createInspector, refreshChecks, type PrAnalysis } from "../integrations/pr-analysis.js";
 import {
@@ -113,6 +114,12 @@ async function generateExecutiveBrief(
       status: state.status,
       cyclesCompleted: state.cyclesCompleted,
       crashRecoveries: state.crashRecoveries.length,
+      existingPrReview: state.review && {
+        stale: state.reviewUnavailable,
+        reviewed: state.review.rows.length,
+        conflictPairs: state.review.details.length,
+        held: state.review.rows.filter(needsHold).map(row => row.label)
+      },
       baselineQualityGate: state.baselineSnapshot?.qualityGateStatus,
       finalQualityGate: state.finalSnapshot?.qualityGateStatus,
       baselineMetrics: state.baselineSnapshot?.metrics,
@@ -247,6 +254,25 @@ async function cloudRetry(state: ShiftState, issues: SonarIssue[], git: GitWorks
   return undefined;
 }
 
+async function reviewIdle(config: NightShiftConfig, state: ShiftState, store: ShiftStore, signal?: AbortSignal) {
+  if (config.idleReview === "off" || signal?.aborted) return;
+  try {
+    const review = await collectReview(config, false, config.idleReview === "test", state.review, signal, true);
+    state.review = review;
+    state.reviewUnavailable = false;
+    state.totalTestsRun += review.testsRun;
+    store.log("INFO", "pr_review", `Checked ${review.rows.length} existing PRs, ${review.details.length} conflict pairs, ${review.testsRun} test runs.`,
+      { base: review.base, reused: review.reused, testsRun: review.testsRun,
+        heads: review.rows.map(row => ({ pr: row.label, sha: row.sha, gate: row.gate, tests: row.tests })) });
+  } catch {
+    if (signal?.aborted) return;
+    state.reviewUnavailable = true;
+    state.reviewFailures = (state.reviewFailures ?? 0) + 1;
+    store.log("WARN", "pr_review_failed", "Could not refresh PR review. Check GitHub access and Git fetch permissions.");
+  }
+  store.saveState(state);
+}
+
 export async function runNightShift(
   config: NightShiftConfig,
   options: NightShiftRunOptions = {}
@@ -276,6 +302,10 @@ export async function runNightShift(
   state.deadlineAt ??= new Date(Date.parse(state.startedAt) + config.durationMinutes * 60_000).toISOString();
   const deadlineMs = Date.parse(state.deadlineAt);
   if (!Number.isFinite(deadlineMs)) throw new Error("Invalid saved deadline.");
+  if (recovered && state.idleReview && state.idleReview !== config.idleReview) {
+    throw new Error("Resume requires the original --review-idle and --test settings.");
+  }
+  state.idleReview = config.idleReview;
   state.createPullRequests = config.createPullRequests;
   state.baseBranch = config.targetBaseBranch;
   state.status = "running";
@@ -413,6 +443,7 @@ export async function runNightShift(
           `Reached maxPrsPerShift (${config.guardrails.maxPrsPerShift}); monitoring SonarQube Quality Gate until shift ends.`,
           { qualityGate: snapshot.qualityGateStatus, openIssues: snapshot.openIssueCount }
         );
+        await reviewIdle(config, state, store, options.signal);
       } else {
         const ranked = rankIssuesForRemediation(openIssues, completedKeys);
         const branches = ranked.length ? await git.existingBranches() : new Set<string>();
@@ -425,6 +456,7 @@ export async function runNightShift(
             qualityGate: snapshot.qualityGateStatus,
             deferred: ranked.length, completedCount: completedKeys.size
           });
+          await reviewIdle(config, state, store, options.signal);
         } else {
           const threadId = `${shiftId}-issue-${nextIssue.key}`;
           store.log(

@@ -35,7 +35,7 @@ const live=data.status==="running";
 el("project").textContent=data.project;
 el("mode").textContent=live?"LIVE SNAPSHOT":"RECORDED SHIFT / "+data.status.toUpperCase();
 el("stamp").textContent="Updated "+data.updated+"    ·    Target quality gate "+data.gate;
-for(const [title,value] of [["Scan cycles",data.cycles],["Tirion runs",data.workers],["Pull requests",data.rows.filter(r=>r.pr).length],["Escalations",data.rows.filter(r=>r.status==="escalated").length]]){
+for(const [title,value] of [["Scan cycles",data.cycles],["Tirion runs",data.workers],["PRs opened",data.rows.filter(r=>r.pr).length],["Escalations",data.rows.filter(r=>r.status==="escalated").length]]){
   const card=add(el("stats"),"article","");add(card,"label",title);add(card,"strong",value);
 }
 const attention=r=>r.status!=="pr_opened"||r.gate!=="passed";
@@ -49,7 +49,23 @@ function renderQueue(filtered){
     const badge=add(line,r.pr?"a":"span",r.pr?"PR #"+r.pr.split("/").pop()+" / "+r.gate:r.status.replaceAll("_"," "),attention(r)?"warn":"good");
     if(r.pr)badge.href=r.pr;
   }
-  if(!rows.length)add(el("queue"),"p","No matching records.");
+  if(data.reviewUnavailable)add(el("queue"),"p","Refresh failed. Previous PR results are stale.","warn");
+  if(data.review){
+    const review=data.review;
+    const group=add(el("queue"),"div","");
+    add(group,"h3","Existing PRs · "+review.rows.length+" reviewed · "+review.pairs+" conflict pairs");
+    add(group,"small",review.checkedAt+" · base "+review.base+(review.reused?" · reused merge results":""));
+    for(const r of review.rows){
+      const hold=data.reviewUnavailable||!r.clean||r.gate!=="passed"||r.tests!=="pass"||r.flags.length||r.conflicts.length;
+      if(filtered&&!hold)continue;
+      const row=add(group,"div","","line");
+      const info=add(row,"div",r.label+" · "+r.sha);
+      add(info,"small",(r.clean?"Clean merge":"Base conflict")+" · tests "+r.tests);
+      if(r.flags.length)add(info,"p",r.flags.join(" · "));
+      if(r.conflicts.length)add(info,"p","Conflicts with "+r.conflicts.join(", "));
+      add(row,"span",data.reviewUnavailable?"stale":r.gate,hold?"warn":"good");
+    }
+  }else if(!rows.length&&!data.reviewUnavailable)add(el("queue"),"p","No matching records.");
 }
 renderQueue(false);
 el("hold").onclick=()=>{

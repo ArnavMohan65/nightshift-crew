@@ -34,6 +34,14 @@ it("checks the committed base independently of local edits and rejects a failing
     const blocked = await preflight(config);
     expect(blocked[2]).toMatchObject({ ok: false, detail: expect.stringContaining("0 eligible of 1 open, 1 deferred") });
     expect(blocked[2]).toMatchObject({ detail: expect.stringContaining("PR lookup unavailable") });
+    const existing = [{ number: 1, headRefName: "nightshift/sonar-a", headRefOid: "a".repeat(40),
+      url: "https://github.com/demo/test/pull/1", isCrossRepository: false }];
+    await writeFile(path.join(dir, "gh"), `#!/bin/sh
+if [ "$1" = pr ]; then echo '${JSON.stringify(existing)}'; else echo WRITE; fi
+`);
+    expect((await preflight(config))[2]?.ok).toBe(false);
+    const ready = await preflight({ ...config, idleReview: "test" });
+    expect(ready[2]).toMatchObject({ ok: true, detail: expect.stringContaining("PR review available") });
     await runGit(dir, "commit", "-am", "break baseline");
     await expect(baseline(config)).rejects.toThrow();
   } finally {

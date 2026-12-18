@@ -1,3 +1,4 @@
+import { formatReview } from "../runner/review.js";
 import fs from "node:fs";
 import type { IssueExecutionRecord, ShiftState, SonarSnapshot } from "../types.js";
 
@@ -202,6 +203,15 @@ export function generateMorningReport(
     "",
     ...renderShippedSection(shipped),
     ...renderEscalationsSection(escalated),
+    ...(state.reviewUnavailable ? ["**PR review unavailable. Any previous results below are stale.**", ""] : []),
+    ...(state.review ? [
+      "## Existing PR maintenance",
+      "",
+      `Last checked ${state.review.checkedAt}. These PRs are counted separately from changes created this shift.`,
+      "",
+      formatReview(state.review).split("\n").slice(2).join("\n"),
+      ""
+    ] : []),
     ...renderRecoverySection(state),
     "## 2-Minute Human Morning Review Checklist",
     "",
@@ -210,7 +220,10 @@ export function generateMorningReport(
         item.prUrl && item.analysis?.status !== "passed" ? "Hold and verify" : "Review";
       return `${index + 1}. [ ] ${action} ${item.severity} \`${item.issueKey}\` · ${item.filePath} · ${item.prUrl ?? item.rule}`;
     }),
-    ...(actions.length === 0
+    ...(state.review?.rows.length ? [
+      "- [ ] Inspect held PRs, risk flags and conflicts in the maintenance review before merging."
+    ] : []),
+    ...(actions.length === 0 && !state.review?.rows.length
       ? ["1. [ ] No completed actions. Check the latest scan and any paused work."]
       : []),
     ""
@@ -225,7 +238,12 @@ export function generateMorningReport(
     endedAt,
     duration,
     executiveBrief: executiveBrief?.trim() || defaultBrief,
+    existingPrReview: state.review,
+    reviewUnavailable: state.reviewUnavailable,
     counts: {
+      reviewFailures: state.reviewFailures ?? 0,
+      reviewedPrs: state.review?.rows.length ?? 0,
+      conflictPairs: state.review?.details.length ?? 0,
       cloudPassed: passed,
       scanFailures: state.scanFailures ?? 0,
       shipped: shipped.length,

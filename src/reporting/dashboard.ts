@@ -14,7 +14,15 @@ export function exportDashboard(store: ShiftStore, outputDir: string): string {
   }));
   const data = { project: state.projectKey, status: state.status, cycles: state.cyclesCompleted,
     workers: state.totalTirionInvocations, gate: state.finalSnapshot?.qualityGateStatus ?? "unknown",
-    updated: state.updatedAt, events, rows };
+    updated: state.updatedAt, events, rows,
+    reviewUnavailable: state.reviewUnavailable,
+    review: state.review && {
+      checkedAt: state.review.checkedAt, base: state.review.base.slice(0, 12), reused: state.review.reused,
+      pairs: state.review.details.length,
+      rows: state.review.rows.map(({ label, sha, tests, clean, gate, flags, conflicts }) =>
+        ({ label, sha: sha.slice(0, 8), tests, clean, gate, flags, conflicts }))
+    }
+  };
   const template = fs.readFileSync(new URL("../../assets/dashboard.html", import.meta.url), "utf8");
   const page = template.replace("/*SHIFT_DATA*/", () => JSON.stringify(data).replaceAll("<", "\\u003c"));
   fs.mkdirSync(outputDir, { recursive: true });

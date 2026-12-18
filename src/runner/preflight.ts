@@ -100,9 +100,17 @@ async function backlog(config: NightShiftConfig) {
     count + " eligible of " + names.length + " open, " + blocked.length + " deferred by existing branches",
     "hotspots " + (snapshot.hotspotsUnavailable ? "unavailable" : "checked")
   ].join(", ");
-  const audit = count === 0 && blocked.length > 0
-    ? "\n" + await auditBranches(config, new Set(blocked), listOpenPrs, createInspector(client, config.sonarProjectKey)) : "";
-  return { ok: count > 0 && !snapshot.hotspotsUnavailable, detail: detail + audit };
+  if (count > 0) return { ok: !snapshot.hotspotsUnavailable, detail };
+  const prs = await listOpenPrs(config).catch(() => undefined);
+  if (!prs) return { ok: false, detail: detail + "\nGitHub PR lookup unavailable. Existing branches remain protected." };
+  const matching = prs.filter(pr => !pr.isCrossRepository && pr.headRefName.startsWith("nightshift/sonar-"));
+  const canReview = config.idleReview !== "off" && matching.length > 0;
+  const targets = canReview ? matching.map(pr => pr.headRefName) : blocked;
+  const audit = await auditBranches(config, new Set(targets),
+    async () => prs,
+    createInspector(client, config.sonarProjectKey));
+  return { ok: canReview && !snapshot.hotspotsUnavailable,
+    detail: detail + (canReview ? ". PR review available, no new fixes queued." : "") + "\n" + audit };
 }
 
 async function model(config: NightShiftConfig) {

@@ -81,6 +81,7 @@ export function buildOverrides(flags: Record<string, string | boolean>): ConfigO
   if (typeof flags["max-prs"] === "string") {
     overrides.maxPrsPerShift = Number(flags["max-prs"]);
   }
+  if (flags["review-idle"] === true) overrides.idleReview = flags.test === true ? "test" : "inspect";
   if (flags["dry-run"] === true) {
     overrides.dryRun = true;
   }
@@ -179,6 +180,9 @@ export function formatSafeShiftSummary(state: ShiftState): Record<string, unknow
     totalTirionInvocations: state.totalTirionInvocations,
     totalTestsRun: state.totalTestsRun,
     crashRecoveryCount: state.crashRecoveries.length,
+    reviewedPrs: state.review?.rows.length ?? 0,
+    conflictPairs: state.review?.details.length ?? 0,
+    reviewUnavailable: state.reviewUnavailable ?? false,
     issues
   };
 }
@@ -251,6 +255,7 @@ export function formatHelpText(): string {
       "  --poll-seconds <n>        Sleep interval between scan cycles (default: 300)",
       "  --max-prs <n>             Max PRs per shift guardrail (default: 10)",
       "  --max-cycles <n>          Stop after N polling cycles",
+      "  --review-idle [--test]    Review open automation PRs during idle cycles. Only test trusted code.",
       "  --dry-run                 Verify locally without pushing or opening PRs",
       "  --no-pr                   Commit verified fixes to isolated branches without opening PRs"
     ].join("\n");
@@ -406,12 +411,19 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
       process.once("SIGINT", handleSignal);
       process.once("SIGTERM", handleSignal);
 
-      const result = await runNightShift(config, {
-        shiftId,
-        maxCycles,
-        signal: controller.signal
-      });
-      if (result.state.status === "failed") process.exitCode = 1;
+      let result;
+      try {
+        result = await runNightShift(config, { shiftId, maxCycles, signal: controller.signal });
+      } finally {
+        process.off("SIGINT", handleSignal);
+        process.off("SIGTERM", handleSignal);
+      }
+      if (result.state.status === "failed" || result.state.reviewUnavailable) process.exitCode = 1;
+      if (result.state.reviewUnavailable) console.error("Latest PR review unavailable. Check the shift log.");
+      const review = result.state.review;
+      if (review && !result.state.reviewUnavailable) {
+        console.log(`Existing PRs: ${review.rows.length} reviewed, ${review.details.length} conflict pairs, test runs on last review: ${review.testsRun}.`);
+      }
       console.log(`Shift ${result.shiftId} finished (${result.state.status}).`);
       console.log(`Morning Report: ${result.morningReportPath}`);
       console.log(`Run Log:        ${result.readableLogPath}`);

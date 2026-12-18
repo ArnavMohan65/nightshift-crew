@@ -33,6 +33,7 @@ export const NightShiftConfigSchema = z.object({
   pollIntervalSeconds: z.number().min(1).max(3600).default(300),
   runsDir: z.string().min(1).default("runs"),
   stateDir: z.string().min(1).default(".nightshift"),
+  idleReview: z.enum(["off", "inspect", "test"]).default("off"),
   dryRun: z.boolean().default(false),
   createPullRequests: z.boolean().default(true),
   guardrails: GuardrailConfigSchema
@@ -69,6 +70,7 @@ export interface ConfigOverrides {
   durationMinutes?: number;
   pollIntervalSeconds?: number;
   maxPrsPerShift?: number;
+  idleReview?: NightShiftConfig["idleReview"];
   dryRun?: boolean;
   createPullRequests?: boolean;
   runsDir?: string;
@@ -148,6 +150,7 @@ export function loadConfig(
       overrides.pollIntervalSeconds ?? parseNumberEnv(env.NIGHTSHIFT_POLL_INTERVAL_SECONDS, 300),
     runsDir,
     stateDir,
+    idleReview: overrides.idleReview,
     dryRun: overrides.dryRun ?? parseBooleanEnv(env.NIGHTSHIFT_DRY_RUN, false),
     createPullRequests:
       overrides.createPullRequests ?? parseBooleanEnv(env.NIGHTSHIFT_CREATE_PRS, true),

@@ -27,6 +27,9 @@ afterEach(() => {
 
 describe("cli helpers and commands", () => {
   it("parses positional arguments, value flags, equals flags, and boolean flags", () => {
+    expect(buildOverrides({ "review-idle": true })).toEqual({ idleReview: "inspect" });
+    expect(buildOverrides({ "review-idle": true, test: true })).toEqual({ idleReview: "test" });
+    expect(buildOverrides({ test: true })).toEqual({});
     const parsed = parseCliArgs([
       "run",
       "shift-42",
@@ -146,6 +149,7 @@ describe("cli helpers and commands", () => {
     expect(page).toContain('"status":"completed"');
     expect(page).not.toContain("PRIVATE LOG MESSAGE");
     expect(page).not.toContain(root);
+    await expect(runCli(["run", "--shift-id", "../invalid"])).rejects.toThrow("Invalid shift ID");
     const summary = formatSafeShiftSummary(state);
     expect(summary.shiftId).toBe("shift-cli-test");
     expect(summary.crashRecoveryCount).toBe(0);

@@ -115,6 +115,23 @@ Both commands simulate merges against the local base commit in a disposable Git 
 
 Only use `--test` for trusted code. It runs the configured target test command for each clean individual merge in a temporary worktree. The worktree provides filesystem separation, not a security sandbox. Pairwise comparisons check Git conflicts and shared paths. They do not test every combination. Review flags highlight potential changes to pricing, encryption, digests and TLS for human inspection. The command writes Markdown to stdout and never publishes changes.
 
+### Review PRs during quiet cycles
+
+Use `--review-idle` to review existing automation PRs whenever no finding is eligible or the shift reaches its PR budget. New findings and retries retain priority. Add `--test` only for trusted code. Without it the runner inspects merges and cloud checks without executing existing PR code.
+
+For a two-cycle rehearsal with trusted PRs, run the following from the submission repository.
+
+```sh
+npm run nightshift -- preflight --review-idle --test
+npm run nightshift -- run --review-idle --test --max-cycles 2 --poll-seconds 15 --dry-run --no-pr
+```
+
+Preflight accepts matching open automation PRs as maintenance work only when idle review is enabled. A dry run prevents publication but can still call Tirion if fresh issues appear. For a live six-hour run use `npm run nightshift -- run --review-idle --test --duration-minutes 360 --poll-seconds 300`. Use the same review and publication flags on resume.
+
+Each idle poll refreshes GitHub heads, SonarCloud checks and the remote base SHA. Changed commits are fetched into a temporary mirror. Completed checks are saved in the shift ledger. An unchanged base, head and test command reuse that PR's test result, including failed tests. A base or test command change invalidates all test results. The runner repeats pairwise merge checks when the set of revisions changes. A failed refresh marks previous results stale and retries on the next idle cycle.
+
+The dashboard and morning reports distinguish reviewed PRs from newly opened PRs. The log records each review's SHAs, gates and test count. These maintenance checks do not push, merge, or invoke Tirion to change existing PRs. A maintenance-only run may have zero Tirion calls.
+
 ### Check readiness before a live shift
 
 Run `npm run nightshift -- preflight` from the submission repository. It tests the configured target base commit in a temporary detached worktree with a minimal environment, checks GitHub permissions and remote branch alignment, counts SonarQube findings without existing local or remote-tracking branches, and checks Gemini DNS, key presence and the Tirion executable. Refresh the target's remote-tracking refs first. The target must be trusted and its test command must work in a clean checkout.
