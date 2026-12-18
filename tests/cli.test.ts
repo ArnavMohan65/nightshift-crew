@@ -172,6 +172,11 @@ describe("cli helpers and commands", () => {
     ]);
     expect(process.exitCode).toBe(0);
 
+    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-missing-"));
+    tmpDirs.push(isolatedDir);
+    vi.stubEnv("NIGHTSHIFT_RUNS_DIR", path.join(isolatedDir, "runs"));
+    vi.stubEnv("NIGHTSHIFT_STATE_DIR", path.join(isolatedDir, "state"));
+
     await runCli(["status", "missing-shift-id"]);
     expect(process.exitCode).toBe(1);
 

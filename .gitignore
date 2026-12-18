@@ -3,7 +3,10 @@ dist/
 coverage/
 .env
 .env.local
-.nightshift/worktrees/
+.nightshift/
+runs/*/tirion-artifacts/
+runs/*-console.log
+runs/*-scheduler.log
 *.sqlite-wal
 *.sqlite-shm
 .DS_Store

@@ -49,6 +49,20 @@ flowchart TD
 
 ---
 
+## Verified 6-Hour Overnight Shift Results
+
+SonarShift completed an unattended **`6h 27m 28s`** overnight shift (**`shift-nightshift-6h`**, `2026-12-18T07:42:53Z` → `2026-12-18T14:10:31Z`) against [`ArnavMohan65/nightshift-demo-target`](https://github.com/ArnavMohan65/nightshift-demo-target):
+
+- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 85.0% Coverage** (unmodified Sonar way Quality Gate)
+- **Morning Handover Report:** [`runs/shift-nightshift-6h/MORNING_REPORT.md`](./runs/shift-nightshift-6h/MORNING_REPORT.md)
+- **Full 6-Hour Timestamped Logs:** [`runs/shift-nightshift-6h/run.log`](./runs/shift-nightshift-6h/run.log) | [`runs/shift-nightshift-6h/run.jsonl`](./runs/shift-nightshift-6h/run.jsonl)
+- **Pull Requests Opened Autonomously:** **9 verified PRs** opened during the 6-hour shift ([PR #2](https://github.com/ArnavMohan65/nightshift-demo-target/pull/2) – [PR #10](https://github.com/ArnavMohan65/nightshift-demo-target/pull/10), plus [PR #1](https://github.com/ArnavMohan65/nightshift-demo-target/pull/1) from the initial smoke test), remediating CRITICAL/MAJOR vulnerabilities (`S5542`, `S4790`, `S2245`, `S5332`), bugs (`S3923`, `S1764`), and code smells (`S6679`), each with regression tests + `tirion secrets scan .` + blast-radius checks.
+- **Live Pull-the-Plug Crash Recovery:** Abruptly killed mid-shift at `10:54:58Z` and resumed at `10:55:21Z` from Omega’s SQLite checkpoints (`durability: "sync"`), preserving all 9 previously completed issues with **zero duplicate PRs**.
+- **Live Self-Healing & Cross-Shift Memory:** Exercised Omega’s `workflowLoopEdge` retry loop (PR #6 passed on attempt 2 after Verifier feedback) and `FileMemoryStore` cross-shift lesson recall across 7 cycles.
+- **Transparency Note:** Two simulated developer commits (Wave 1 at `10:09Z` and Wave 2 at `12:15Z`) were pushed to `nightshift-demo-target` during the 6-hour shift to prove real continuous mid-shift detection, SonarQube Cloud scanning, and autonomous remediation across the full window.
+
+---
+
 ## Quickstart
 
 ### Prerequisites

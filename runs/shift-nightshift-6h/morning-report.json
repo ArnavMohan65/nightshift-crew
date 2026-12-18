@@ -1,0 +1,396 @@
+{
+  "shiftId": "shift-nightshift-6h",
+  "projectKey": "ArnavMohan65_nightshift-demo-target",
+  "status": "completed",
+  "startedAt": "2026-12-18T07:42:53.606Z",
+  "endedAt": "2026-12-18T14:10:22.205Z",
+  "duration": "6h 27m 28s",
+  "executiveBrief": "During the overnight remediation shift (`shift-nightshift-6h`) for project `ArnavMohan65_nightshift-demo-target`, 9 pull requests (PRs #2 through #10) were verified and opened across 25 completed cycles. The overall SonarQube quality gate remained at `ERROR`, with recorded findings shifting from 2 bugs and 4 vulnerabilities at baseline to 3 bugs and 6 vulnerabilities in the final metrics. One critical vulnerability (`AaKEAWH4FkI6YQwgFDBV`, rule `javascript:S4790`) was escalated after its workflow terminated prematurely before reaching the publish or escalation step. Engineers should inspect the single crash-recovery event and the escalated critical vulnerability issue first before reviewing and merging the candidate PRs.",
+  "counts": {
+    "shipped": 9,
+    "escalated": 1,
+    "inProgress": 0,
+    "cyclesCompleted": 25,
+    "tirionInvocations": 12,
+    "testsRun": 12,
+    "crashRecoveries": 1
+  },
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-18T07:42:54.516Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "metricKey": "new_reliability_rating",
+        "status": "ERROR",
+        "actualValue": "3",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_rating",
+        "status": "ERROR",
+        "actualValue": "4",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_maintainability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_duplicated_lines_density",
+        "status": "OK",
+        "actualValue": "0.0",
+        "errorThreshold": "3"
+      },
+      {
+        "metricKey": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actualValue": "100.0",
+        "errorThreshold": "100"
+      }
+    ],
+    "metrics": {
+      "bugs": 2,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 1,
+      "duplicatedLinesDensity": 0
+    },
+    "openIssueCount": 7
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-18T14:10:22.204Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "metricKey": "new_reliability_rating",
+        "status": "ERROR",
+        "actualValue": "3",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_rating",
+        "status": "ERROR",
+        "actualValue": "4",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_maintainability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_duplicated_lines_density",
+        "status": "OK",
+        "actualValue": "0.0",
+        "errorThreshold": "3"
+      },
+      {
+        "metricKey": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actualValue": "100.0",
+        "errorThreshold": "100"
+      }
+    ],
+    "metrics": {
+      "bugs": 3,
+      "vulnerabilities": 6,
+      "securityHotspots": 0,
+      "codeSmells": 1,
+      "duplicatedLinesDensity": 0
+    },
+    "openIssueCount": 10
+  },
+  "shipped": [
+    {
+      "issueKey": "AaKIFJ7IGobwtNKb2ShZ",
+      "rule": "javascript:S5542",
+      "severity": "CRITICAL",
+      "type": "VULNERABILITY",
+      "filePath": "src/auth-token.js",
+      "line": 6,
+      "message": "Use a secure mode and padding scheme.",
+      "threadId": "shift-nightshift-6h-issue-AaKIFJ7IGobwtNKb2ShZ",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/auth-token.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 44,
+      "diffDeletedLines": 10,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "The remediation for SonarQube rule S5542 successfully replaced insecure encryption with AES-256-GCM in src/auth-token.js. All 9 tests passed, secret scan found no credentials, and blast radius validation passed cleanly with no violations.",
+      "startedAt": "2026-12-18T08:01:27.645Z",
+      "updatedAt": "2026-12-18T08:05:34.176Z",
+      "branchName": "nightshift/sonar-aakifj7igobwtnkb2shz",
+      "commitSha": "a07706303ed8a23ab81c0ac6d0441d7113cdbba8",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/2",
+      "completedAt": "2026-12-18T08:05:34.176Z"
+    },
+    {
+      "issueKey": "AaKEAWH4FkI6YQwgFDBW",
+      "rule": "javascript:S2245",
+      "severity": "MAJOR",
+      "type": "VULNERABILITY",
+      "filePath": "src/crypto.js",
+      "line": 13,
+      "message": "Make sure that using this pseudorandom number generator is safe here.",
+      "threadId": "shift-nightshift-6h-issue-AaKEAWH4FkI6YQwgFDBW",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/crypto.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 8,
+      "diffDeletedLines": 2,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "The patch in src/crypto.js addresses the S2245 weak PRNG vulnerability with accompanying test updates in tests/ledger.test.js. All 9 tests pass, secret scanning is clean, and blast radius checks passed without violations.",
+      "startedAt": "2026-12-18T08:20:35.900Z",
+      "updatedAt": "2026-12-18T08:22:25.493Z",
+      "branchName": "nightshift/sonar-aakeawh4fki6yqwgfdbw",
+      "commitSha": "44fbd9d1abb2086379549b3910ed2d51a5849c73",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/3",
+      "completedAt": "2026-12-18T08:22:25.493Z"
+    },
+    {
+      "issueKey": "AaKIFJ8oGobwtNKb2Shc",
+      "rule": "javascript:S5332",
+      "severity": "MINOR",
+      "type": "VULNERABILITY",
+      "filePath": "src/http-client.js",
+      "line": 4,
+      "message": "Using http protocol is insecure. Use https instead.",
+      "threadId": "shift-nightshift-6h-issue-AaKIFJ8oGobwtNKb2Shc",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/http-client.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 5,
+      "diffDeletedLines": 4,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "The insecure HTTP protocol issue in src/http-client.js (rule javascript:S5332) was resolved by replacing HTTP with HTTPS. All 9 tests passed, secret scan is clean, and blast radius verification passed.",
+      "startedAt": "2026-12-18T08:37:27.026Z",
+      "updatedAt": "2026-12-18T08:39:16.661Z",
+      "branchName": "nightshift/sonar-aakifj8ogobwtnkb2shc",
+      "commitSha": "22b85a8699c72397f1c758c53dca84360bdc6e86",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/4",
+      "completedAt": "2026-12-18T08:39:16.661Z"
+    },
+    {
+      "issueKey": "AaKEAWGaFkI6YQwgFDBU",
+      "rule": "javascript:S3923",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "filePath": "src/ledger.js",
+      "line": 6,
+      "message": "Remove this conditional structure or edit its code blocks so that they're not all the same.",
+      "threadId": "shift-nightshift-6h-issue-AaKEAWGaFkI6YQwgFDBU",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/ledger.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 3,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "All mandatory verification checks passed successfully: unit tests passed (9/9), secret scan is clean, blast radius is within bounds, changed files match the issue scope (src/ledger.js and tests/ledger.test.js), and Sonar status is verified.",
+      "startedAt": "2026-12-18T08:54:18.279Z",
+      "updatedAt": "2026-12-18T08:56:11.686Z",
+      "branchName": "nightshift/sonar-aakeawgafki6yqwgfdbu",
+      "commitSha": "748d2aef34ba002f6c80b970451c22749079e992",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/5",
+      "completedAt": "2026-12-18T08:56:11.686Z"
+    },
+    {
+      "issueKey": "AaKIFJ7IGobwtNKb2Shb",
+      "rule": "javascript:S1764",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "filePath": "src/auth-token.js",
+      "line": 17,
+      "message": "Correct one of the identical sub-expressions on both sides of operator \"===\"",
+      "threadId": "shift-nightshift-6h-issue-AaKIFJ7IGobwtNKb2Shb",
+      "status": "pr_opened",
+      "attempts": 2,
+      "changedFiles": [
+        "src/auth-token.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 8,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "All verification gate criteria passed: 10/10 unit tests succeeded, secret scan detected zero issues, blast radius check passed with no violations, and non-empty changes fix the S1764 identical sub-expression bug in src/auth-token.js.",
+      "startedAt": "2026-12-18T09:11:13.353Z",
+      "updatedAt": "2026-12-18T09:15:49.610Z",
+      "branchName": "nightshift/sonar-aakifj7igobwtnkb2shb",
+      "commitSha": "8655076a38dc393b23c0b168bde6573ef31e525f",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/6",
+      "completedAt": "2026-12-18T09:15:49.610Z"
+    },
+    {
+      "issueKey": "AaKIFJ7IGobwtNKb2Sha",
+      "rule": "javascript:S6679",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "filePath": "src/auth-token.js",
+      "line": 17,
+      "message": "Use 'Number.isNaN()' to check for 'NaN' value",
+      "threadId": "shift-nightshift-6h-issue-AaKIFJ7IGobwtNKb2Sha",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/auth-token.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 10,
+      "diffDeletedLines": 2,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Remediation successfully replaces unreliable NaN checks with Number.isNaN in src/auth-token.js. All 10 tests passed, secret scan is clean, and blast radius is well-contained to the module and its unit tests.",
+      "startedAt": "2026-12-18T09:30:51.447Z",
+      "updatedAt": "2026-12-18T09:32:50.482Z",
+      "branchName": "nightshift/sonar-aakifj7igobwtnkb2sha",
+      "commitSha": "7ac59d60327b8fae9798a9259a9f1e636ea95ab0",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/7",
+      "completedAt": "2026-12-18T09:32:50.482Z"
+    },
+    {
+      "issueKey": "AaKIoYUny0GA5YuOTF--",
+      "rule": "javascript:S4790",
+      "severity": "CRITICAL",
+      "type": "VULNERABILITY",
+      "filePath": "src/export-report.js",
+      "line": 7,
+      "message": "Make sure this weak hash algorithm is not used in a sensitive context here.",
+      "threadId": "shift-nightshift-6h-issue-AaKIoYUny0GA5YuOTF--",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/export-report.js",
+        "tests/export-report.test.js"
+      ],
+      "diffAddedLines": 3,
+      "diffDeletedLines": 2,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "All safety and quality gate checks passed: unit tests passed (10/10), secrets scan is clean, blast radius is bounded to src/export-report.js and its corresponding test, and Sonar verification is completed.",
+      "startedAt": "2026-12-18T10:17:56.528Z",
+      "updatedAt": "2026-12-18T10:19:14.462Z",
+      "branchName": "nightshift/sonar-aakioyuny0ga5yuotf",
+      "commitSha": "089404b9edfd336e9d60ef218041196d289ba09c",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/8",
+      "completedAt": "2026-12-18T10:19:14.462Z"
+    },
+    {
+      "issueKey": "AaKIoYUny0GA5YuOTF-9",
+      "rule": "javascript:S5332",
+      "severity": "MINOR",
+      "type": "VULNERABILITY",
+      "filePath": "src/export-report.js",
+      "line": 4,
+      "message": "Using http protocol is insecure. Use https instead.",
+      "threadId": "shift-nightshift-6h-issue-AaKIoYUny0GA5YuOTF-9",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/export-report.js",
+        "tests/export-report.test.js"
+      ],
+      "diffAddedLines": 2,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "The fix successfully updated the insecure HTTP protocol usage to HTTPS in src/export-report.js. All unit tests passed, secret scans are clean, and blast radius checks passed without violations.",
+      "startedAt": "2026-12-18T10:34:16.295Z",
+      "updatedAt": "2026-12-18T10:35:22.651Z",
+      "branchName": "nightshift/sonar-aakioyuny0ga5yuotf-9",
+      "commitSha": "1ec01eb73256c9605019a7fcf3a4155ae9d22bfe",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/9",
+      "completedAt": "2026-12-18T10:35:22.651Z"
+    },
+    {
+      "issueKey": "AaKJFGAOSKTl7F3mQpEz",
+      "rule": "javascript:S3923",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "filePath": "src/retry-policy.js",
+      "line": 5,
+      "message": "Remove this conditional structure or edit its code blocks so that they're not all the same.",
+      "threadId": "shift-nightshift-6h-issue-AaKJFGAOSKTl7F3mQpEz",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/retry-policy.js",
+        "tests/retry-policy.test.js"
+      ],
+      "diffAddedLines": 12,
+      "diffDeletedLines": 8,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Tirion successfully refactored the redundant conditional structure in src/retry-policy.js (rule S3923). All 12 unit tests passed, secret scanning found no issues, blast radius check passed, and Sonar verification is confirmed.",
+      "startedAt": "2026-12-18T12:25:33.917Z",
+      "updatedAt": "2026-12-18T12:27:03.166Z",
+      "branchName": "nightshift/sonar-aakjfgaosktl7f3mqpez",
+      "commitSha": "28e82b963a656bb5d77d271284f2edbe7a3ecc80",
+      "prUrl": "https://github.com/ArnavMohan65/nightshift-demo-target/pull/10",
+      "completedAt": "2026-12-18T12:27:03.166Z"
+    }
+  ],
+  "escalated": [
+    {
+      "issueKey": "AaKEAWH4FkI6YQwgFDBV",
+      "rule": "javascript:S4790",
+      "severity": "CRITICAL",
+      "type": "VULNERABILITY",
+      "filePath": "src/crypto.js",
+      "line": 5,
+      "message": "Make sure this weak hash algorithm is not used in a sensitive context here.",
+      "threadId": "shift-nightshift-6h-issue-AaKEAWH4FkI6YQwgFDBV",
+      "status": "escalated",
+      "attempts": 1,
+      "changedFiles": [],
+      "diffAddedLines": 0,
+      "diffDeletedLines": 0,
+      "vortexUsed": false,
+      "testsPassed": false,
+      "secretsClean": true,
+      "summary": "Workflow terminated without a structured outcome.",
+      "startedAt": "2026-12-18T07:42:55.111Z",
+      "updatedAt": "2026-12-18T07:46:25.210Z",
+      "branchName": "",
+      "escalationReason": "Workflow terminated before reaching publish or escalation step.",
+      "completedAt": "2026-12-18T07:46:25.210Z"
+    }
+  ],
+  "crashRecoveries": [
+    {
+      "detectedAt": "2026-12-18T10:55:21.094Z",
+      "resumedThreadId": null,
+      "previouslyCompletedCount": 9,
+      "note": "Recovered interrupted shift with 9 previously completed issue(s) preserved."
+    }
+  ]
+}
