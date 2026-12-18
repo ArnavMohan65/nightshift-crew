@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import type { NightShiftConfig } from "../config.js";
 import { sanitizeBranchSegment } from "../guardrails/policy.js";
 import { GitWorktreeManager } from "../integrations/git-workspace.js";
-import { inspectPr } from "../integrations/pr-analysis.js";
+import { createInspector, inspectPr } from "../integrations/pr-analysis.js";
 import { SonarQubeClient } from "../integrations/sonarqube.js";
 
 const run = promisify(execFile);
@@ -75,7 +75,8 @@ export async function auditBranches(config: NightShiftConfig, branches: Set<stri
   for (const pr of matched.slice(0, 20)) {
     const head = { prUrl: pr.url, commitSha: pr.headRefOid, branchName: pr.headRefName };
     const check = await inspect(head, config.sonarProjectKey).catch(() => undefined);
-    lines.push("  #" + pr.number + " " + pr.headRefOid.slice(0, 8) + " " + (check?.status ?? "unavailable"));
+    const note = check?.reason ?? check?.source ?? (check ? "" : "GitHub API unavailable");
+    lines.push(`  #${pr.number} ${pr.headRefOid.slice(0, 8)} ${check?.status ?? "unavailable"} ${note}`.trimEnd());
   }
   const covered = new Set(matched.map(pr => pr.headRefName));
   const unmatched = [...branches].filter(branch => !covered.has(branch));
@@ -100,7 +101,7 @@ async function backlog(config: NightShiftConfig) {
     "hotspots " + (snapshot.hotspotsUnavailable ? "unavailable" : "checked")
   ].join(", ");
   const audit = count === 0 && blocked.length > 0
-    ? "\n" + await auditBranches(config, new Set(blocked)) : "";
+    ? "\n" + await auditBranches(config, new Set(blocked), listOpenPrs, createInspector(client, config.sonarProjectKey)) : "";
   return { ok: count > 0 && !snapshot.hotspotsUnavailable, detail: detail + audit };
 }
 

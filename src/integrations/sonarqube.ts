@@ -18,7 +18,17 @@ interface SonarScan {
   openIssues: SonarIssue[];
 }
 
+export interface CloudPullRequest {
+  key: string;
+  branch: string;
+  base: string;
+  url?: string;
+  commit?: { sha?: string };
+  status?: { qualityGateStatus?: string };
+}
+
 export interface SonarQubePort {
+  pullRequests?(project: string): Promise<CloudPullRequest[]>;
   fetchScan(projectKey: string, branch?: string): Promise<SonarScan>;
   prFindings?(project: string, number: string): Promise<string[]>;
   healthCheck(projectKey: string): Promise<{ ok: boolean; detail: string }>;
@@ -237,6 +247,14 @@ export class SonarQubeClient implements SonarQubePort {
       openIssueCount: openIssues.length
     };
     return { snapshot, openIssues };
+  }
+
+  async pullRequests(project: string): Promise<CloudPullRequest[]> {
+    const data = await this.requestJson<{ pullRequests: CloudPullRequest[] }>(
+      "/api/project_pull_requests/list", { project }
+    );
+    if (!Array.isArray(data.pullRequests)) throw new Error("Missing SonarCloud PR list");
+    return data.pullRequests;
   }
 
   async prFindings(project: string, number: string): Promise<string[]> {

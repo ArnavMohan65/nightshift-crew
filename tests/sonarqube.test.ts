@@ -138,3 +138,13 @@ it("scopes PR findings to the reviewed pull request", async () => {
   } });
   expect(await client.prFindings("demo", "9")).toEqual(["js:S1 at file.js:9"]);
 });
+
+it("loads project-scoped SonarCloud pull request evidence", async () => {
+  const client = new SonarQubeClient({ baseUrl: "https://sonarcloud.io", fetchFn: async input => {
+    const url = new URL(String(input));
+    expect(url.pathname).toBe("/api/project_pull_requests/list");
+    expect(url.searchParams.get("project")).toBe("demo");
+    return Response.json({ pullRequests: [{ key: "3" }] });
+  } });
+  expect(await client.pullRequests("demo")).toEqual([{ key: "3" }]);
+});

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { refreshChecks, type inspectPr } from "../integrations/pr-analysis.js";
+import { createInspector, refreshChecks, type PrAnalysis } from "../integrations/pr-analysis.js";
 import {
   createOmega,
   createProviderFromModel,
@@ -31,7 +31,7 @@ export interface NightShiftRunOptions {
   maxCycles?: number;
   signal?: AbortSignal;
   modelProvider?: ModelProvider;
-  inspectPr?: typeof inspectPr;
+  inspectPr?: (item: IssueExecutionRecord, project: string) => Promise<PrAnalysis>;
   sonarClient?: SonarQubePort;
   gitManager?: GitWorkspacePort;
   tirionWorker?: TirionWorkerPort;
@@ -295,6 +295,8 @@ export async function runNightShift(
       organization: config.sonarOrganization || undefined
     });
 
+  const checkPullRequests = () => refreshChecks(state, store,
+    options.inspectPr ?? createInspector(sonar, state.projectKey), sonar.prFindings?.bind(sonar));
   const provider = buildModelProvider(config, options.modelProvider);
   const agents = createCrewAgents(provider.id);
   const runStore = await SqliteWorkflowRunStore.open(store.sqlitePath);
@@ -394,7 +396,7 @@ export async function runNightShift(
       if (snapshot.hotspotsUnavailable) store.log("WARN", "hotspots_unavailable", "Hotspot search incomplete.");
       store.recordSnapshot(state, snapshot);
 
-      await refreshChecks(state, store, options.inspectPr, sonar.prFindings?.bind(sonar));
+      await checkPullRequests();
       const completedKeys = store.getCompletedIssueKeys(state);
       const openedPrs = store.countOpenedPrs(state);
 
@@ -456,7 +458,7 @@ export async function runNightShift(
     }
 
     if (!options.signal?.aborted) {
-      await refreshChecks(state, store, options.inspectPr, sonar.prFindings?.bind(sonar));
+      await checkPullRequests();
       for (const record of Object.values(state.issues)) {
         if (record.status === "pr_opened" && record.analysis?.status === "failed") {
           record.status = "escalated";
