@@ -1,0 +1,92 @@
+import { execFile } from "node:child_process";
+import { lookup } from "node:dns/promises";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import type { NightShiftConfig } from "../config.js";
+import { sanitizeBranchSegment } from "../guardrails/policy.js";
+import { GitWorktreeManager } from "../integrations/git-workspace.js";
+import { SonarQubeClient } from "../integrations/sonarqube.js";
+
+const run = promisify(execFile);
+
+export async function baseline(config: NightShiftConfig) {
+  const cwd = config.targetRepoPath;
+  const ref = "refs/heads/" + config.targetBaseBranch;
+  const { stdout } = await run("git", ["rev-parse", "--verify", ref], { cwd });
+  const sha = stdout.trim();
+  const dir = await mkdtemp(path.join(os.tmpdir(), "shift-baseline-"));
+  const checkout = path.join(dir, "checkout");
+  try {
+    await run("git", ["worktree", "add", "--detach", checkout, sha], { cwd });
+    try {
+      await run("sh", ["-c", config.targetTestCommand], {
+        cwd: checkout, timeout: 180000,
+        env: { PATH: process.env.PATH, HOME: dir, CI: "true" }
+      });
+      return sha;
+    } finally {
+      await run("git", ["worktree", "remove", "--force", checkout], { cwd });
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+async function github(config: NightShiftConfig) {
+  const cwd = config.targetRepoPath;
+  const ref = "refs/heads/" + config.targetBaseBranch;
+  const opts = { cwd, timeout: 15000 };
+  const [remote, local, repo] = await Promise.all([
+    run("git", ["ls-remote", "--exit-code", "origin", ref], {
+      ...opts, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: "ssh -o BatchMode=yes" }
+    }),
+    run("git", ["rev-parse", "--verify", ref], opts),
+    run("gh", ["repo", "view", "--json", "viewerPermission", "--jq", ".viewerPermission"], opts)
+  ]);
+  return remote.stdout.split("\t")[0] === local.stdout.trim() &&
+    ["WRITE", "MAINTAIN", "ADMIN"].includes(repo.stdout.trim());
+}
+
+async function backlog(config: NightShiftConfig) {
+  const client = new SonarQubeClient({ baseUrl: config.sonarBaseUrl, token: config.sonarToken,
+    organization: config.sonarOrganization });
+  const git = new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
+  const { snapshot, openIssues } = await client.fetchScan(config.sonarProjectKey, config.targetBaseBranch);
+  const branches = await git.existingBranches();
+  const count = openIssues.filter(issue => !branches.has("nightshift/sonar-" + sanitizeBranchSegment(issue.key))).length;
+  return { ok: count > 0 && !snapshot.hotspotsUnavailable, detail: count + " eligible, hotspots " +
+    (snapshot.hotspotsUnavailable ? "unavailable" : "checked") };
+}
+
+async function model(config: NightShiftConfig) {
+  if (!config.model.startsWith("gemini:") || !config.geminiApiKey) return false;
+  await lookup("generativelanguage.googleapis.com");
+  return true;
+}
+
+const probes = { baseline, github, backlog, model,
+  tirion: async (config: NightShiftConfig) => {
+    await run(config.tirionBin, ["--version"], { timeout: 10000 });
+    return true;
+  }
+};
+
+export async function preflight(config: NightShiftConfig, checks = probes) {
+  const tasks = [
+    ["Target tests on " + config.targetBaseBranch, async () => ({ ok: true, detail: (await checks.baseline(config)).slice(0, 12) })],
+    ["GitHub write access and matching origin branch", () => checks.github(config)],
+    ["SonarQube backlog", () => checks.backlog(config)],
+    ["Gemini key configured and DNS reachable", () => checks.model(config)],
+    ["Tirion executable", () => checks.tirion(config)]
+  ] as const;
+  return Promise.all(tasks.map(async ([name, probe]) => {
+    try {
+      const result = await probe();
+      return { name, ...(typeof result === "boolean" ? { ok: result } : result) };
+    } catch {
+      return { name, ok: false };
+    }
+  }));
+}

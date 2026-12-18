@@ -40,7 +40,7 @@ function renderSonarDeltaSection(
     return [
       "## SonarQube Quality Gate & Security Metrics",
       "",
-      "_No SonarQube Cloud snapshot was captured for this shift (offline/dry-run mode)._",
+      "_No SonarQube Cloud snapshot was captured for this shift._",
       ""
     ];
   }
@@ -123,7 +123,7 @@ function renderRecoverySection(state: ShiftState): string[] {
   const lines = ["## Reliability & Crash-Recovery Audit Trail", ""];
   lines.push(
     `- **Omega SQLite Checkpointing:** Enabled (\`durability: "sync"\`)`,
-    `- **Polling Cycles Completed:** ${state.cyclesCompleted}`,
+    `- **Polling Cycles Attempted:** ${state.cyclesCompleted}`,
     `- **Total Tirion Headless Worker Runs:** ${state.totalTirionInvocations}`,
     `- **Total Test Suite Executions:** ${state.totalTestsRun}`,
     `- **Crash Recoveries Handled:** ${state.crashRecoveries.length}`
@@ -163,8 +163,10 @@ export function generateMorningReport(
   const inProgress = allRecords.filter((record) => record.status === "in_progress");
 
   const duration = formatDuration(state.startedAt, endedAt);
-  const defaultBrief = [
-    `Over ${duration}, SonarShift completed ${state.cyclesCompleted} scan cycle(s) against \`${state.projectKey || state.targetRepoPath}\`.`,
+  const defaultBrief = state.status === "failed" && !state.finalSnapshot
+    ? "No SonarQube scan succeeded. Backlog and Quality Gate status are unknown. Restore connectivity and check access before retrying."
+    : [
+    `Over ${duration}, SonarShift attempted ${state.cyclesCompleted} scan cycle(s) against \`${state.projectKey || state.targetRepoPath}\`.`,
     `${shipped.length} finding(s) passed tests, secret scanning, and blast-radius guardrails and are ready for review; ${escalated.length} finding(s) were escalated honestly without pushing broken code.`,
     state.crashRecoveries.length > 0
       ? `The shift recorded ${state.crashRecoveries.length} recovery event(s).`

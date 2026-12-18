@@ -224,3 +224,21 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
     expect(res.state.status).toBe("completed");
   });
 });
+
+it("fails a full outage without inventing a successful scan or clean backlog", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "shift-outage-"));
+  tmpDirs.push(root);
+  const config = loadConfig({ targetRepoPath: root, sonarProjectKey: "demo", model: "echo",
+    runsDir: root, stateDir: root, dryRun: true }, {});
+  const { state, morningReportPath } = await runNightShift(config, {
+    maxCycles: 1,
+    sonarClient: {
+      fetchScan: async () => { throw new Error("offline"); },
+      healthCheck: async () => ({ ok: false, detail: "offline" })
+    }
+  });
+  expect(state.status).toBe("failed");
+  expect(state.scanFailures).toBe(2);
+  expect(state.totalTirionInvocations).toBe(0);
+  expect(fs.readFileSync(morningReportPath, "utf8")).toContain("No SonarQube scan succeeded");
+});

@@ -452,7 +452,7 @@ export async function runNightShift(
       store.recordSnapshot(state, snapshot);
     } catch {
       state.scanFailures = (state.scanFailures ?? 0) + 1;
-      store.log("WARN", "scan_failed", "Final scan unavailable. Retaining the last snapshot.");
+      store.log("WARN", "scan_failed", state.finalSnapshot ? "Final scan unavailable. Retaining the last snapshot." : "No scan returned a snapshot.");
     }
 
     if (!options.signal?.aborted) {
@@ -469,7 +469,7 @@ export async function runNightShift(
     state.endedAt = new Date().toISOString();
     store.saveState(state);
 
-    const brief = await generateExecutiveBrief(app, agents, state);
+    const brief = state.status === "failed" ? undefined : await generateExecutiveBrief(app, agents, state);
     const reportBundle = generateMorningReport(state, brief);
     writeMorningReportFiles(store.morningReportPath, store.morningReportJsonPath, reportBundle);
 
