@@ -372,6 +372,12 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
         return;
       }
 
+      if (shiftId) {
+        if (!/^[a-zA-Z0-9_-]+$/.test(shiftId)) throw new Error("Invalid shift ID");
+        const exists = fs.existsSync(path.join(config.runsDir, shiftId, "state.json"));
+        if (parsed.command === "resume" && !exists) throw new Error("Cannot resume an unknown shift.");
+        if (parsed.command === "run" && exists) throw new Error("Existing shift ID. Use resume or a fresh ID.");
+      }
       const maxCycles =
         typeof parsed.flags["max-cycles"] === "string"
           ? Number(parsed.flags["max-cycles"])
@@ -390,6 +396,7 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
         maxCycles,
         signal: controller.signal
       });
+      if (result.state.status === "failed") process.exitCode = 1;
       console.log(`Shift ${result.shiftId} finished (${result.state.status}).`);
       console.log(`Morning Report: ${result.morningReportPath}`);
       console.log(`Run Log:        ${result.readableLogPath}`);

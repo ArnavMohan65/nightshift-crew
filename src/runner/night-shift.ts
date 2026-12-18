@@ -268,8 +268,19 @@ export async function runNightShift(
   if (recovered && store.getInProgressIssue(state) && !existsSync(store.sqlitePath)) {
     throw new Error("An active issue is missing its SQLite checkpoint database. Restore it before resuming.");
   }
+  if (recovered && (state.model !== config.model ||
+      (state.createPullRequests !== undefined && state.createPullRequests !== config.createPullRequests) ||
+      (state.baseBranch !== undefined && state.baseBranch !== config.targetBaseBranch))) {
+    throw new Error("Resume requires the original model, base branch and PR publication settings.");
+  }
+  state.deadlineAt ??= new Date(Date.parse(state.startedAt) + config.durationMinutes * 60_000).toISOString();
+  const deadlineMs = Date.parse(state.deadlineAt);
+  if (!Number.isFinite(deadlineMs)) throw new Error("Invalid saved deadline.");
+  state.createPullRequests = config.createPullRequests;
+  state.baseBranch = config.targetBaseBranch;
   state.status = "running";
   delete state.endedAt;
+  store.saveState(state);
   const git =
     options.gitManager ??
     new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
@@ -317,7 +328,6 @@ export async function runNightShift(
 
   const issueContext = { app, workflow, checkpointer, store, memory, state, config, signal: options.signal };
   const sleep = options.sleepFn ?? abortableSleep;
-  const deadlineMs = Date.now() + config.durationMinutes * 60_000;
 
   try {
     if (recovered) {
@@ -388,7 +398,7 @@ export async function runNightShift(
       const completedKeys = store.getCompletedIssueKeys(state);
       const openedPrs = store.countOpenedPrs(state);
 
-      if (options.signal?.aborted) break;
+      if (options.signal?.aborted || Date.now() >= deadlineMs) break;
       const retry = config.createPullRequests && !config.dryRun
         ? await cloudRetry(state, openIssues, git, config.guardrails.maxRetriesPerIssue, store)
         : undefined;

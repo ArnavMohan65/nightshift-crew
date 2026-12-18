@@ -353,7 +353,9 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
       const worktreeDir = String(input.worktreeDir);
       const branchName = String(input.branchName);
 
+      const reviewedTree = await deps.git.stageCandidate(worktreeDir);
       const testResult = await deps.git.runTests(worktreeDir, deps.config.targetTestCommand);
+      const afterTests = await deps.git.stageCandidate(worktreeDir);
       const [secretScan, vortexStatus, diffStats] = await Promise.all([
         deps.tirion.scanSecrets(worktreeDir),
         deps.tirion.checkVortexStatus(worktreeDir),
@@ -373,17 +375,22 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         deps.config.guardrails
       );
 
+      if (afterTests !== reviewedTree) blastRadius.violations.push("The test command changed the candidate patch.");
+      const patch = secretScan.clean && blastRadius.violations.length === 0
+        ? await deps.git.reviewPatch(worktreeDir) : "";
+      if (patch.length > 16000) blastRadius.violations.push("Patch exceeds the verifier review limit.");
       const gate: VerificationGateResult = {
+        reviewedTree,
         workerSucceeded: input.workerSucceeded === true,
         testsPassed: testResult.passed,
         testOutputSnippet: testResult.output.slice(-800),
         secretsClean: secretScan.clean,
-        secretScanOutput: secretScan.output,
-        blastRadiusOk: blastRadius.ok,
+        secretScanOutput: secretScan.clean ? "Clean" : "Scan failed. Output withheld.",
+        blastRadiusOk: blastRadius.violations.length === 0,
         blastRadiusViolations: blastRadius.violations,
         vortexReady: vortexStatus.ready,
         sonarCheckSummary: vortexStatus.detail,
-        diffSummary: diffStats.diffPreview
+        diffSummary: patch.length <= 16000 && patch ? patch : diffStats.diffPreview
       };
 
       deps.store.log("INFO", "verify_gate", `Verification gate complete (tests=${gate.testsPassed}, secrets=${gate.secretsClean}, blastRadius=${gate.blastRadiusOk})`, {
@@ -505,7 +512,9 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         shiftId: String(input.shiftId)
       });
 
+      if (!gate.reviewedTree) throw new Error("Missing verified patch identity.");
       const prResult = await deps.git.commitAndOpenPr({
+        reviewedTree: gate.reviewedTree,
         worktreeDir,
         branchName,
         commitMessage: `${prTitle}\n\nSonarQube-Issue: ${issue.key}\nSonarQube-Rule: ${issue.rule}`,

@@ -125,6 +125,9 @@ describe("cli helpers and commands", () => {
     vi.stubEnv("NIGHTSHIFT_RUNS_DIR", runsDir);
     vi.stubEnv("NIGHTSHIFT_STATE_DIR", stateDir);
     store.log("INFO", "verify_gate", "PRIVATE LOG MESSAGE");
+    await expect(runCli(["resume", "unknown"])).rejects.toThrow("unknown shift");
+    expect(fs.existsSync(path.join(runsDir, "unknown"))).toBe(false);
+    await expect(runCli(["run", "--shift-id", state.shiftId])).rejects.toThrow("Existing shift");
     await runCli(["dashboard", state.shiftId]);
     const page = fs.readFileSync(path.join(stateDir, "dashboards", state.shiftId + ".html"), "utf8");
     expect(page).toContain("verify_gate");

@@ -2,7 +2,7 @@ import { commitFixture, runGit } from "./git-fixture.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "../src/config.js";
 import { GitWorktreeManager } from "../src/integrations/git-workspace.js";
 import { SonarQubeClient } from "../src/integrations/sonarqube.js";
@@ -13,6 +13,7 @@ import type { ShiftState, SonarSnapshot } from "../src/types.js";
 const tmpDirs: string[] = [];
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const dir of tmpDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -90,7 +91,10 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
     expect(failTest.passed).toBe(false);
 
     // Commit locally with createPr=true on a repo without remote (safe fallback)
-    const prRes = await git.commitAndOpenPr({
+    const reviewedTree = await git.stageCandidate(first.worktreeDir);
+    expect(await git.reviewPatch(first.worktreeDir)).toContain("+line1");
+    const publish = () => git.commitAndOpenPr({
+      reviewedTree,
       worktreeDir: first.worktreeDir,
       branchName: first.branchName,
       commitMessage: "test commit",
@@ -98,6 +102,13 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
       prBody: "body",
       createPr: true
     });
+    const staged = path.join(first.worktreeDir, "staged.js");
+    fs.writeFileSync(staged, "unreviewed");
+    await git.stageCandidate(first.worktreeDir);
+    await expect(publish()).rejects.toThrow("changed after verification");
+    fs.writeFileSync(staged, "placeholder");
+    await git.stageCandidate(first.worktreeDir);
+    const prRes = await publish();
     expect(prRes.commitSha.length).toBeGreaterThan(6);
     expect(prRes.prUrl).toBeUndefined();
 
@@ -107,6 +118,40 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
     expect(fs.existsSync(third.worktreeDir)).toBe(true);
     await git.cleanupWorktree(third.worktreeDir, third.branchName, true);
     expect(fs.existsSync(third.worktreeDir)).toBe(false);
+  });
+
+  it("pushes only the reviewed commit to a local remote and reuses the PR on resume", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shift-remote-"));
+    tmpDirs.push(root);
+    const repo = path.join(root, "repo");
+    const remote = path.join(root, "remote.git");
+    fs.mkdirSync(repo);
+    fs.writeFileSync(path.join(repo, "index.js"), "original");
+    await commitFixture(repo);
+    await runGit(root, "init", "--bare", remote);
+    await runGit(repo, "remote", "add", "origin", remote);
+    const git = new GitWorktreeManager(repo, "main", root);
+    const tree = await git.prepareWorktree("review");
+    fs.writeFileSync(path.join(tree.worktreeDir, "index.js"), "reviewed");
+    const reviewedTree = await git.stageCandidate(tree.worktreeDir);
+    fs.writeFileSync(path.join(tree.worktreeDir, "index.js"), "unreviewed");
+    const url = "https://github.com/acme/demo/pull/9";
+    fs.writeFileSync(path.join(root, "gh"), [
+      "#!/bin/sh",
+      'if [ "$2" = list ]; then',
+      `  if [ -f .published ]; then echo '[{"url":"${url}"}]'; else echo "[]"; fi`,
+      'else',
+      '  touch .published',
+      '  echo ' + url,
+      'fi'
+    ].join("\n"), { mode: 0o700 });
+    vi.stubEnv("PATH", root + path.delimiter + process.env.PATH);
+    const params = { ...tree, reviewedTree, commitMessage: "fix", prTitle: "test", prBody: "body", createPr: true };
+    const first = await git.commitAndOpenPr(params);
+    expect(first).toMatchObject({ prUrl: url, alreadyExisted: false });
+    await runGit(remote, "diff", "--exit-code", reviewedTree, tree.branchName);
+    const second = await git.commitAndOpenPr(params);
+    expect(second).toMatchObject({ commitSha: first.commitSha, alreadyExisted: true, prUrl: url });
   });
 
   it("formats offline/hours/seconds Morning Report and handles empty backlog + abortableSleep", async () => {

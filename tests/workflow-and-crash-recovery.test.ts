@@ -309,7 +309,10 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     expect(tirionCallsByIssue["SEC-B"]).toBe(1);
 
     // Run 2 (Resume after pull-the-plug): MUST NOT re-run SEC-A AND MUST NOT re-run Tirion for SEC-B (already checkpointed)!
-    const resumedRun = await runNightShift(config, {
+    await expect(runNightShift({ ...config, createPullRequests: true }, {
+      shiftId: "shift-pull-the-plug"
+    })).rejects.toThrow("publication settings");
+    const resumedRun = await runNightShift({ ...config, durationMinutes: 360 }, {
       shiftId: "shift-pull-the-plug",
       maxCycles: 1,
       modelProvider: createDeterministicProvider(),
@@ -318,6 +321,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
       sleepFn: async () => undefined
     });
 
+    expect(resumedRun.state.deadlineAt).toBe(firstRun.state.deadlineAt);
     expect(resumedRun.state.status).toBe("completed");
     expect(resumedRun.state.crashRecoveries).toHaveLength(1);
     expect(resumedRun.state.issues["SEC-A"]?.status).toBe("verified_local");

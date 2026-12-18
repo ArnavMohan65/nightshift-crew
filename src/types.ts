@@ -85,6 +85,7 @@ export const TirionRunResultSchema = z.object({
 export type TirionRunResult = z.infer<typeof TirionRunResultSchema>;
 
 export const VerificationGateSchema = z.object({
+  reviewedTree: z.string().optional(),
   workerSucceeded: z.boolean().optional(),
   testsPassed: z.boolean(),
   testOutputSnippet: z.string(),
@@ -156,6 +157,9 @@ export interface ShiftState {
   startedAt: string;
   updatedAt: string;
   endedAt?: string;
+  deadlineAt?: string;
+  createPullRequests?: boolean;
+  baseBranch?: string;
   status: "running" | "completed" | "drained" | "failed";
   projectKey: string;
   targetRepoPath: string;

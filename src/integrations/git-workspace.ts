@@ -24,11 +24,14 @@ export interface GitWorkspacePort {
   prepareWorktree(issueKey: string): Promise<{ worktreeDir: string; branchName: string }>;
   existingBranches(): Promise<Set<string>>;
   canRetry(branch: string, sha: string): Promise<boolean>;
+  stageCandidate(worktreeDir: string): Promise<string>;
+  reviewPatch(worktreeDir: string): Promise<string>;
   inspectDiff(worktreeDir: string): Promise<DiffStats>;
   runTests(worktreeDir: string, testCommand: string): Promise<{ passed: boolean; output: string }>;
   commitAndOpenPr(params: {
     worktreeDir: string;
     branchName: string;
+    reviewedTree: string;
     commitMessage: string;
     prTitle: string;
     prBody: string;
@@ -124,6 +127,16 @@ export class GitWorktreeManager implements GitWorkspacePort {
     return local === sha;
   }
 
+  async stageCandidate(worktreeDir: string): Promise<string> {
+    await execGit(["add", "-A"], worktreeDir);
+    return execGit(["write-tree"], worktreeDir);
+  }
+
+  async reviewPatch(worktreeDir: string): Promise<string> {
+    const base = await execGit(["merge-base", this.baseBranch, "HEAD"], worktreeDir);
+    return execGit(["diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=2", base], worktreeDir);
+  }
+
   async inspectDiff(worktreeDir: string): Promise<DiffStats> {
     const base = await execGit(["merge-base", this.baseBranch, "HEAD"], worktreeDir);
     const trackedNumstat = await execGit(["diff", "--no-renames", "--numstat", base], worktreeDir);
@@ -187,6 +200,7 @@ export class GitWorktreeManager implements GitWorkspacePort {
   async commitAndOpenPr(params: {
     worktreeDir: string;
     branchName: string;
+    reviewedTree: string;
     commitMessage: string;
     prTitle: string;
     prBody: string;
@@ -196,13 +210,17 @@ export class GitWorktreeManager implements GitWorkspacePort {
     if (branch !== params.branchName || !branch.startsWith("nightshift/sonar-") || branch === this.baseBranch) {
       throw new Error("Refusing to publish from an unexpected branch.");
     }
-    const status = await execGit(["status", "--porcelain"], params.worktreeDir);
-    if (status.length > 0) {
-      await execGit(["add", "-A"], params.worktreeDir);
+    const tree = await execGit(["write-tree"], params.worktreeDir);
+    if (tree !== params.reviewedTree) throw new Error("Staged patch changed after verification.");
+    const headTree = await execGit(["rev-parse", "HEAD^{tree}"], params.worktreeDir);
+    if (headTree !== tree) {
       await execGit(["commit", "-m", params.commitMessage], params.worktreeDir);
     }
 
     const commitSha = await execGit(["rev-parse", "HEAD"], params.worktreeDir);
+    if (await execGit(["rev-parse", commitSha + "^{tree}"], params.worktreeDir) !== tree) {
+      throw new Error("Commit differs from the reviewed patch.");
+    }
     const remotes = params.createPr ? await execGit(["remote"], params.worktreeDir) : "";
     if (!remotes.split("\n").includes("origin")) {
       return {
@@ -212,7 +230,7 @@ export class GitWorktreeManager implements GitWorkspacePort {
       };
     }
 
-    await execGit(["push", "-u", "origin", params.branchName], params.worktreeDir);
+    await execGit(["push", "origin", commitSha + ":refs/heads/" + params.branchName], params.worktreeDir);
 
     const existingPr = await this.findExistingPrUrl(params.worktreeDir, params.branchName);
     if (existingPr) {

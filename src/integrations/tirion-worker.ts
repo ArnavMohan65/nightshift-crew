@@ -71,7 +71,8 @@ export function buildTirionRemediationPrompt(params: {
     "2. Add or update focused regression tests proving the vulnerability/bug is fixed.",
     `3. Run \`${params.testCommand}\` and verify all tests pass.`,
     "4. Do NOT commit changes, do NOT push branches, and do NOT introduce hardcoded secrets or credentials.",
-    "5. Keep your final response concise: state what you changed, which tests passed, and any Vortex/SonarQube check results."
+    "5. Preserve existing fees, API contracts, and stored data formats. Flag ambiguous requirements for a human.",
+    "6. Keep your final response concise: state what you changed, which tests passed, and any Vortex/SonarQube check results."
   ];
 
   if (params.verifierFeedback && params.verifierFeedback.trim().length > 0) {
