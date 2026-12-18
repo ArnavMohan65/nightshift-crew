@@ -1,0 +1,162 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  buildOverrides,
+  formatHelpText,
+  formatSafeShiftSummary,
+  parseCliArgs,
+  runCli,
+  runDiagram,
+  runRegenerateReport,
+  runStatus
+} from "../src/cli.js";
+import { ShiftStore } from "../src/persistence/shift-store.js";
+
+const tmpDirs: string[] = [];
+
+afterEach(() => {
+  process.exitCode = 0;
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  for (const dir of tmpDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe("cli helpers and commands", () => {
+  it("parses positional arguments, value flags, equals flags, and boolean flags", () => {
+    const parsed = parseCliArgs([
+      "run",
+      "shift-42",
+      "--target-repo",
+      "/tmp/repo",
+      "--project-key=demo_proj",
+      "--organization",
+      "acme",
+      "--model",
+      "gemini:gemini-3.5-flash",
+      "--duration-minutes",
+      "360",
+      "--poll-seconds",
+      "120",
+      "--max-prs",
+      "5",
+      "--dry-run",
+      "--no-pr"
+    ]);
+
+    expect(parsed.command).toBe("run");
+    expect(parsed.positional).toEqual(["shift-42"]);
+    expect(parsed.flags["project-key"]).toBe("demo_proj");
+    expect(parsed.flags["dry-run"]).toBe(true);
+
+    const overrides = buildOverrides(parsed.flags);
+    expect(overrides).toEqual({
+      targetRepoPath: "/tmp/repo",
+      sonarProjectKey: "demo_proj",
+      sonarOrganization: "acme",
+      model: "gemini:gemini-3.5-flash",
+      durationMinutes: 360,
+      pollIntervalSeconds: 120,
+      maxPrsPerShift: 5,
+      dryRun: true,
+      createPullRequests: false
+    });
+  });
+
+  it("renders help text and live Omega Mermaid workflow diagram", () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+
+    const help = formatHelpText();
+    expect(help).toContain("SonarShift");
+    expect(help).toContain("schedule");
+    expect(help).toContain("resume");
+
+    const mermaid = runDiagram({ targetRepoPath: process.cwd() });
+    expect(mermaid).toContain("flowchart TD");
+    expect(mermaid).toContain("n_tirion_solver");
+  });
+
+  it("formats safe shift status, regenerates morning report, and handles missing shifts", () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-cli-"));
+    tmpDirs.push(root);
+    const runsDir = path.join(root, "runs");
+    const stateDir = path.join(root, "state");
+
+    expect(runStatus("nonexistent", { runsDir, stateDir })).toBeUndefined();
+    expect(runRegenerateReport("nonexistent", { runsDir, stateDir })).toBeUndefined();
+
+    const store = new ShiftStore(runsDir, stateDir, "shift-cli-test");
+    const { state } = store.loadOrCreate({
+      projectKey: "demo_proj",
+      targetRepoPath: root,
+      model: "gemini:gemini-3.5-flash",
+      dryRun: true
+    });
+    store.recordIssue(state, {
+      issueKey: "K-1",
+      rule: "javascript:S4790",
+      severity: "CRITICAL",
+      type: "VULNERABILITY",
+      filePath: "src/crypto.js",
+      message: "Weak hash",
+      threadId: "t-1",
+      status: "pr_opened",
+      attempts: 1,
+      branchName: "nightshift/sonar-k-1",
+      prUrl: "https://github.com/acme/demo/pull/1",
+      changedFiles: ["src/crypto.js"],
+      diffAddedLines: 2,
+      diffDeletedLines: 1,
+      vortexUsed: false,
+      testsPassed: true,
+      secretsClean: true,
+      summary: "Fixed",
+      startedAt: "2026-12-18T00:00:00Z",
+      updatedAt: "2026-12-18T00:02:00Z",
+      completedAt: "2026-12-18T00:02:00Z"
+    });
+
+    const summary = formatSafeShiftSummary(state);
+    expect(summary.shiftId).toBe("shift-cli-test");
+    expect(summary.crashRecoveryCount).toBe(0);
+
+    const statusResult = runStatus("shift-cli-test", { runsDir, stateDir });
+    expect(statusResult?.projectKey).toBe("demo_proj");
+
+    const reportPath = runRegenerateReport("shift-cli-test", { runsDir, stateDir });
+    expect(reportPath && fs.existsSync(reportPath)).toBe(true);
+  });
+
+  it("dispatches CLI commands for help, diagram, status, report, doctor, and usage errors", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await runCli(["help"]);
+    expect(logSpy).toHaveBeenCalled();
+
+    await runCli(["diagram", "--target-repo", process.cwd()]);
+    await runCli(["status"]);
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = 0;
+    await runCli(["report"]);
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = 0;
+    await runCli(["resume"]);
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = 0;
+    vi.stubEnv("SONAR_TOKEN", "");
+    vi.stubEnv("SONAR_PROJECT_KEY", "");
+    vi.stubEnv("TIRION_BIN", "node");
+    await runCli(["doctor", "--target-repo", process.cwd(), "--project-key="]);
+    expect(errSpy).toHaveBeenCalled();
+  });
+});

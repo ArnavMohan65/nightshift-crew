@@ -85,7 +85,7 @@ function renderShippedSection(shipped: readonly IssueExecutionRecord[]): string[
     const checks = [
       item.testsPassed ? "tests:PASS" : "tests:FAIL",
       item.secretsClean ? "secrets:CLEAN" : "secrets:FLAG",
-      item.vortexUsed ? "vortex:ON" : "vortex:OFF"
+      item.vortexUsed ? "vortex:ON" : "sonar:API"
     ].join(", ");
     lines.push(
       `| \`${item.issueKey}\` | \`${item.rule}\` | ${item.severity} | \`${item.filePath}\` | +${item.diffAddedLines}/-${item.diffDeletedLines} (${item.changedFiles.length}f) | ${checks} | ${deliverable} |`

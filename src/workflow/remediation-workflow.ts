@@ -524,7 +524,7 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         changedFiles: tirion.changedFiles,
         diffAddedLines: tirion.diffAddedLines,
         diffDeletedLines: tirion.diffDeletedLines,
-        vortexUsed: tirion.vortexEnabled || gate.vortexReady,
+        vortexUsed: gate.vortexReady,
         testsPassed: gate.testsPassed,
         secretsClean: gate.secretsClean,
         summary: verdict.reasoning
@@ -580,7 +580,7 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         changedFiles: tirion.changedFiles,
         diffAddedLines: tirion.diffAddedLines,
         diffDeletedLines: tirion.diffDeletedLines,
-        vortexUsed: tirion.vortexEnabled || gate.vortexReady,
+        vortexUsed: gate.vortexReady,
         testsPassed: gate.testsPassed,
         secretsClean: gate.secretsClean,
         summary: `Escalated after ${attempt} attempt(s): ${verdict.reasoning}`,

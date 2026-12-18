@@ -17,13 +17,13 @@ import { createRemediationWorkflow, renderWorkflowDiagram } from "./workflow/rem
 
 const execFileAsync = promisify(execFile);
 
-interface ParsedCliArgs {
+export interface ParsedCliArgs {
   command: string;
   positional: string[];
   flags: Record<string, string | boolean>;
 }
 
-function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
+export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   const command = argv[0] ?? "help";
   const positional: string[] = [];
   const flags: Record<string, string | boolean> = {};
@@ -55,7 +55,7 @@ function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   return { command, positional, flags };
 }
 
-function buildOverrides(flags: Record<string, string | boolean>): ConfigOverrides {
+export function buildOverrides(flags: Record<string, string | boolean>): ConfigOverrides {
   const overrides: ConfigOverrides = {};
   if (typeof flags["target-repo"] === "string") {
     overrides.targetRepoPath = flags["target-repo"];
@@ -140,7 +140,7 @@ async function runDoctor(overrides: ConfigOverrides): Promise<void> {
   }
 }
 
-function runDiagram(overrides: ConfigOverrides): void {
+export function runDiagram(overrides: ConfigOverrides): string {
   const config = loadConfig(overrides);
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-diagram-"));
   try {
@@ -152,13 +152,15 @@ function runDiagram(overrides: ConfigOverrides): void {
     });
     const agents = createCrewAgents(config.model);
     const workflow = createRemediationWorkflow({ config, agents, git, tirion, store });
-    console.log(renderWorkflowDiagram(workflow));
+    const mermaid = renderWorkflowDiagram(workflow);
+    console.log(mermaid);
+    return mermaid;
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 }
 
-function formatSafeShiftSummary(state: ShiftState): Record<string, unknown> {
+export function formatSafeShiftSummary(state: ShiftState): Record<string, unknown> {
   const issues = Object.values(state.issues).map((item) => ({
     issueKey: item.issueKey,
     rule: item.rule,
@@ -184,13 +186,13 @@ function formatSafeShiftSummary(state: ShiftState): Record<string, unknown> {
   };
 }
 
-function runStatus(shiftId: string, overrides: ConfigOverrides): void {
+export function runStatus(shiftId: string, overrides: ConfigOverrides): Record<string, unknown> | undefined {
   const config = loadConfig(overrides);
   const store = new ShiftStore(config.runsDir, config.stateDir, shiftId);
   if (!store.exists()) {
     console.error(`Shift '${shiftId}' not found.`);
     process.exitCode = 1;
-    return;
+    return undefined;
   }
   const { state } = store.loadOrCreate({
     projectKey: config.sonarProjectKey,
@@ -198,16 +200,18 @@ function runStatus(shiftId: string, overrides: ConfigOverrides): void {
     model: config.model,
     dryRun: config.dryRun
   });
-  console.log(JSON.stringify(formatSafeShiftSummary(state), null, 2));
+  const summary = formatSafeShiftSummary(state);
+  console.log(JSON.stringify(summary, null, 2));
+  return summary;
 }
 
-function runRegenerateReport(shiftId: string, overrides: ConfigOverrides): void {
+export function runRegenerateReport(shiftId: string, overrides: ConfigOverrides): string | undefined {
   const config = loadConfig(overrides);
   const store = new ShiftStore(config.runsDir, config.stateDir, shiftId);
   if (!store.exists()) {
     console.error(`Shift '${shiftId}' not found.`);
     process.exitCode = 1;
-    return;
+    return undefined;
   }
   const { state } = store.loadOrCreate({
     projectKey: config.sonarProjectKey,
@@ -218,11 +222,11 @@ function runRegenerateReport(shiftId: string, overrides: ConfigOverrides): void 
   const report = generateMorningReport(state);
   writeMorningReportFiles(store.morningReportPath, store.morningReportJsonPath, report);
   console.log(`Morning Report written to ${store.morningReportPath}`);
+  return store.morningReportPath;
 }
 
-function printHelp(): void {
-  console.log(
-    [
+export function formatHelpText(): string {
+  return [
       "SonarShift — Overnight SonarQube & Security Remediation Crew",
       "",
       "Commands:",
@@ -248,12 +252,15 @@ function printHelp(): void {
       "  --max-cycles <n>          Stop after N polling cycles",
       "  --dry-run                 Verify locally without pushing or opening PRs",
       "  --no-pr                   Commit verified fixes to isolated branches without opening PRs"
-    ].join("\n")
-  );
+    ].join("\n");
 }
 
-async function main(): Promise<void> {
-  const parsed = parseCliArgs(process.argv.slice(2));
+function printHelp(): void {
+  console.log(formatHelpText());
+}
+
+export async function runCli(argv: readonly string[] = process.argv.slice(2)): Promise<void> {
+  const parsed = parseCliArgs(argv);
   const overrides = buildOverrides(parsed.flags);
 
   switch (parsed.command) {
@@ -375,7 +382,13 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.stack ?? error.message : String(error));
-  process.exitCode = 1;
-});
+const isEntrypoint =
+  process.argv[1] !== undefined &&
+  (process.argv[1].endsWith("cli.ts") || process.argv[1].endsWith("cli.js"));
+
+if (isEntrypoint) {
+  runCli().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+    process.exitCode = 1;
+  });
+}
