@@ -117,6 +117,7 @@ async function generateExecutiveBrief(
       existingPrReview: state.review && {
         stale: state.reviewUnavailable,
         reviewed: state.review.rows.length,
+        cloudChecksPassed: state.review.rows.filter(row => row.gate === "passed").length,
         conflictPairs: state.review.details.length,
         held: state.review.rows.filter(needsHold).map(row => row.label)
       },

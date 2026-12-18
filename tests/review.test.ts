@@ -108,6 +108,7 @@ it("reviews idle cycles, refreshes gates and reuses tests across restart until t
     expect(resumed.state.review?.rows[0]?.gate).toBe("failed");
     const report = await readFile(resumed.morningReportPath, "utf8");
     expect(report).toContain("results below are stale");
+    expect(report).toContain("0 of 1 passed (stale)");
     expect(report).toContain("failed | — | — | Hold");
     expect(JSON.parse(await readFile(resumed.morningReportJsonPath, "utf8")).counts)
       .toMatchObject({ reviewedPrs: 1, shipped: 0, reviewFailures: 1 });
@@ -150,6 +151,9 @@ it("runs an opt-in maintenance cycle through the CLI without publishing changes"
     const state = JSON.parse(await readFile(path.join(root, "runs/demo/state.json"), "utf8"));
     expect(state.review.rows[0]).toMatchObject({ label: "#1", tests: "pass", gate: "passed" });
     expect(state.issues).toEqual({});
+    const report = await readFile(path.join(root, "runs/demo/MORNING_REPORT.md"), "utf8");
+    expect(report).toContain("SonarQube checks for reviewed PRs:** 1 of 1 passed");
+    expect(report).not.toContain("0 of 0");
   } finally {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

@@ -151,6 +151,7 @@ export function generateMorningReport(
   const allRecords = Object.values(state.issues).sort((a, b) =>
     priority.indexOf(a.severity) - priority.indexOf(b.severity));
   const prs = allRecords.filter(item => item.prUrl);
+  const reviewedPassed = state.review?.rows.filter(row => row.gate === "passed").length ?? 0;
   const passed = prs.filter(item => item.analysis?.status === "passed").length;
   const actions = [
     ...allRecords.filter(item => item.status === "escalated" || item.status === "in_progress"),
@@ -188,7 +189,10 @@ export function generateMorningReport(
     `- **Still In-Progress (Paused/Drained):** ${inProgress.length}`,
     `- **Dry Run:** ${state.dryRun ? "Yes" : "No"}`,
     "",
-    `- **SonarQube PR checks passed:** ${passed} of ${prs.length} at last observation`,
+    ...(prs.length ? [`- **SonarQube checks for shift PRs:** ${passed} of ${prs.length} passed`] : []),
+    ...(state.review?.rows.length ? [
+      `- **SonarQube checks for reviewed PRs:** ${reviewedPassed} of ${state.review.rows.length} passed${state.reviewUnavailable ? " (stale)" : ""}`
+    ] : []),
     `- **Unavailable scans:** ${state.scanFailures ?? 0}`,
     ...(state.finalSnapshot?.hotspotsUnavailable ? ["⚠ Hotspot search unavailable. Review manually."] : []),
     "",
@@ -243,6 +247,7 @@ export function generateMorningReport(
     counts: {
       reviewFailures: state.reviewFailures ?? 0,
       reviewedPrs: state.review?.rows.length ?? 0,
+      reviewedCloudPassed: reviewedPassed,
       conflictPairs: state.review?.details.length ?? 0,
       cloudPassed: passed,
       scanFailures: state.scanFailures ?? 0,
