@@ -35,6 +35,7 @@ export interface RemediationWorkflowDeps {
   git: GitWorkspacePort;
   tirion: TirionWorkerPort;
   store: ShiftStore;
+  beforeVerification?: (issueKey: string, attempt: number) => void;
   onStatsUpdate?: (delta: { tirionRuns?: number; testsRun?: number }) => void;
 }
 
@@ -353,6 +354,9 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
       const worktreeDir = String(input.worktreeDir);
       const branchName = String(input.branchName);
 
+      if (input.workerSucceeded === true) {
+        deps.beforeVerification?.(issue.key, Number(input.attempt));
+      }
       const reviewedTree = await deps.git.stageCandidate(worktreeDir);
       const testResult = await deps.git.runTests(worktreeDir, deps.config.targetTestCommand);
       const afterTests = await deps.git.stageCandidate(worktreeDir);

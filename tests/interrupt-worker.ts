@@ -9,7 +9,8 @@ if (!dir || !repo || !phase) throw new Error("Expected temporary test workspace"
 const config = loadConfig({ targetRepoPath: repo, runsDir: dir, stateDir: dir,
   sonarProjectKey: "demo-target", createPullRequests: false, dryRun: true });
 await runNightShift(config, {
-  shiftId: "kill-test", maxCycles: 1, modelProvider: createDeterministicProvider(),
+  shiftId: "kill-test", maxCycles: phase === "recover" ? 0 : 1,
+  pauseBeforeVerify: phase === "pause", modelProvider: createDeterministicProvider(),
   sonarClient: createFakeSonar([{ key: "KILL", rule: "js:S1", severity: "MAJOR", type: "BUG",
     component: "demo:src/hash.mjs", filePath: "src/hash.mjs", message: "Test fixture", tags: [], status: "OPEN" }]),
   tirionWorker: {

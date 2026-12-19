@@ -254,7 +254,8 @@ export function formatHelpText(): string {
       "  --duration-minutes <n>    Shift duration in minutes (default: 360 = 6h)",
       "  --poll-seconds <n>        Sleep interval between scan cycles (default: 300)",
       "  --max-prs <n>             Max PRs per shift guardrail (default: 10)",
-      "  --max-cycles <n>          Stop after N polling cycles",
+      "  --max-cycles <n>          Stop after N polling cycles (0 on resume finishes only active work)",
+      "  --pause-before-verify     Stop once after Tirion succeeds, before verification (run only, POSIX)",
       "  --review-idle [--test]    Review open automation PRs during idle cycles. Only test trusted code.",
       "  --dry-run                 Verify locally without pushing or opening PRs",
       "  --no-pr                   Commit verified fixes to isolated branches without opening PRs"
@@ -268,6 +269,11 @@ function printHelp(): void {
 export async function runCli(argv: readonly string[] = process.argv.slice(2)): Promise<void> {
   const parsed = parseCliArgs(argv);
   const overrides = buildOverrides(parsed.flags);
+  const pauseBeforeVerify = parsed.flags["pause-before-verify"];
+  if (pauseBeforeVerify !== undefined &&
+      (parsed.command !== "run" || pauseBeforeVerify !== true || process.platform === "win32")) {
+    throw new Error("--pause-before-verify is a standalone flag for run on POSIX systems only.");
+  }
 
   switch (parsed.command) {
     case "review-prs":
@@ -413,7 +419,7 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
 
       let result;
       try {
-        result = await runNightShift(config, { shiftId, maxCycles, signal: controller.signal });
+        result = await runNightShift(config, { shiftId, maxCycles, pauseBeforeVerify, signal: controller.signal });
       } finally {
         process.off("SIGINT", handleSignal);
         process.off("SIGTERM", handleSignal);

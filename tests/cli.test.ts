@@ -26,6 +26,12 @@ afterEach(() => {
 });
 
 describe("cli helpers and commands", () => {
+  it("rejects the interactive pause on resume and scheduled shifts", async () => {
+    for (const command of ["resume", "schedule"]) {
+      await expect(runCli([command, "--pause-before-verify"])).rejects.toThrow("standalone flag");
+    }
+  });
+
   it("parses positional arguments, value flags, equals flags, and boolean flags", () => {
     expect(buildOverrides({ "review-idle": true })).toEqual({ idleReview: "inspect" });
     expect(buildOverrides({ "review-idle": true, test: true })).toEqual({ idleReview: "test" });

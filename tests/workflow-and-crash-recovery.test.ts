@@ -3,7 +3,7 @@ import { commitFixture } from "./git-fixture.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDeterministicProvider, createFakeSonar } from "./workflow-fixture.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -338,16 +338,36 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
   });
 });
 
-it("resumes a SIGKILL during verification in a fresh process without repeating Tirion", async () => {
+it.each(["interrupt", ...(process.platform === "linux" ? ["pause"] : [])])(
+  "resumes a SIGKILL in a fresh process without repeating Tirion (%s)", async phase => {
   const repo = await createTempGitRepo();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shift-kill-"));
   tmpDirs.push(dir);
   const run = (phase: string) => promisify(execFile)(process.execPath,
-    ["--import", "tsx", "tests/interrupt-worker.ts", dir, repo, phase], { timeout: 20000 });
-  await expect(run("interrupt")).rejects.toMatchObject({ signal: "SIGKILL" });
+    ["--import", "tsx", "tests/interrupt-worker.ts", dir, repo, phase], { timeout: 30000, killSignal: "SIGKILL" });
+  const first = run(phase);
+  const killed = expect(first).rejects.toMatchObject({ signal: "SIGKILL" });
+  if (phase === "pause") {
+    try {
+      await vi.waitFor(() => {
+        const status = fs.readFileSync(`/proc/${first.child.pid}/status`, "utf8");
+        expect(status).toContain("T (stopped)");
+      }, { timeout: 24000 });
+    } finally {
+      first.child.kill("SIGKILL");
+    }
+    const log = fs.readFileSync(path.join(dir, "kill-test/run.log"), "utf8");
+    expect(log).toContain("[verification_pause]");
+    expect(log).toContain("thread=kill-test-issue-KILL");
+    expect(log).not.toContain("[verify_gate]");
+  }
+  await killed;
   await run("recover");
   const state = JSON.parse(fs.readFileSync(path.join(dir, "kill-test/state.json"), "utf8"));
   expect(state.crashRecoveries[0].resumedThreadId).toBe("kill-test-issue-KILL");
+  expect(state.cyclesCompleted).toBe(1);
+  expect(state.totalTirionInvocations).toBe(1);
+  expect(state.totalTestsRun).toBe(1);
   expect(state.issues.KILL.status).toBe("verified_local");
   expect(fs.readFileSync(path.join(dir, "calls"), "utf8")).toBe("1");
-}, 45000);
+}, 65000);

@@ -147,16 +147,28 @@ npm run nightshift -- run \
   --poll-seconds 300
 ```
 
-### Pull-the-Plug Crash Recovery Demo
+### Pull-the-plug recovery demo
+
+Use interactive Bash on Linux or WSL with job control enabled. Refresh the target refs and run `npm run nightshift -- preflight` first. Proceed only with a trusted target and an eligible finding. Idle review cannot exercise solver recovery. Start recording before running this command.
+
 ```bash
-# 1. Start a shift with an explicit ID
-npm run nightshift -- run --shift-id shift-demo-01 --target-repo /path/to/target-repo --duration-minutes 30
-
-# 2. Interrupt mid-run (Ctrl+C or kill -9)
-
-# 3. Resume from the last saved Omega SQLite checkpoint
-npm run nightshift -- resume shift-demo-01
+shift_id="recovery-$(date -u +%Y%m%dT%H%M%SZ)"
+node --import tsx src/cli.ts run --shift-id "$shift_id" --max-cycles 1 --max-prs 1 --pause-before-verify --dry-run --no-pr
 ```
+
+The first successful Tirion exit triggers a one-time SIGSTOP at the entrance to verification, after Omega checkpoints the solver. If no issue reaches this point, the process can exit without pausing. A successful exit alone does not establish patch quality. All normal checks still apply.
+
+When Bash reports a stopped job, run `jobs -l`. Match the stopped Node command and PID to the pause message. **Only for that stopped runner**, use `kill -KILL PID` with the printed numeric PID. To continue without a crash instead, use `fg` on that job. Ctrl+C requests a graceful drain while running.
+
+After confirming the runner was killed, keep the same shell, worktree, local SQLite file and shift ledger. Resume without polling for another issue.
+
+```bash
+node --import tsx src/cli.ts resume "$shift_id" --max-cycles 0 --max-prs 1 --dry-run --no-pr
+grep -E 'tirion_solver|verification_pause|crash_recovery|verify_gate|shift_end' "runs/$shift_id/run.log"
+npm run nightshift -- status "$shift_id"
+```
+
+Compare the paused and resumed thread IDs. Check that verification ran before any further solver launch. A rejected patch may legitimately trigger a new attempt. For an authorized live PR, omit both `--dry-run --no-pr` flags from **both** commands before starting and check the publication settings. The local rehearsal still uses real services and can leave a remediation branch. Use a separate eligible finding for any subsequent run.
 
 ### Useful Commands
 | Command | Purpose |

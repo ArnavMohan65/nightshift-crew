@@ -30,6 +30,7 @@ import {
 export interface NightShiftRunOptions {
   shiftId?: string;
   maxCycles?: number;
+  pauseBeforeVerify?: boolean;
   signal?: AbortSignal;
   modelProvider?: ModelProvider;
   inspectPr?: (item: IssueExecutionRecord, project: string) => Promise<PrAnalysis>;
@@ -342,12 +343,22 @@ export async function runNightShift(
   });
   const memory = new RemediationMemory(config.stateDir, state.projectKey);
 
+  let pausePending = options.pauseBeforeVerify && !recovered;
   const workflow = createRemediationWorkflow({
     config,
     agents,
     git,
     tirion,
     store,
+    beforeVerification: (issueKey, attempt) => {
+      if (!pausePending) return;
+      pausePending = false;
+      const threadId = state.issues[issueKey]?.threadId;
+      const message = `Pausing before verification of attempt ${attempt} (PID ${process.pid})`;
+      store.log("INFO", "verification_pause", message, { attempt }, { issueKey, threadId });
+      console.error(`${message}. Shift ${shiftId}, thread ${threadId}. SIGCONT continues this process.`);
+      process.kill(process.pid, "SIGSTOP");
+    },
     onStatsUpdate: (delta) => {
       if (delta.tirionRuns) {
         state.totalTirionInvocations += delta.tirionRuns;
