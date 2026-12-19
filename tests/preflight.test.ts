@@ -71,3 +71,44 @@ it("audits current PR heads without treating forks or missing PRs as eligible wo
   expect(result).toContain("#3 aaaaaaaa passed");
   expect(result).toContain("No matching open PR found for nightshift/sonar-b");
 });
+
+it("scopes preflight backlog strictly to configured issueKeys allowlist", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "preflight-allowlist-"));
+  try {
+    await writeFile(path.join(dir, "test.js"), "process.exit(0)");
+    await commitFixture(dir);
+    await runGit(dir, "remote", "add", "origin", dir);
+    vi.stubGlobal("fetch", async (url: URL) => {
+      if (url.pathname.includes("issues")) {
+        return Response.json({
+          issues: [
+            { key: "ALLOW-1", component: "fixture:a.js" },
+            { key: "SKIP-2", component: "fixture:b.js" }
+          ]
+        });
+      }
+      if (url.pathname.includes("hotspots")) return Response.json({ hotspots: [] });
+      return Response.json({});
+    });
+    const base = loadConfig({
+      targetRepoPath: dir,
+      stateDir: path.join(dir, "state"),
+      tirionBin: "node",
+      sonarProjectKey: "fixture",
+      issueKeys: ["ALLOW-1"]
+    }, { TARGET_TEST_COMMAND: "node test.js" });
+    const scoped = await preflight(base);
+    expect(scoped[2]).toMatchObject({
+      ok: true,
+      detail: expect.stringContaining("1 eligible of 1 open, 0 deferred")
+    });
+
+    const empty = await preflight({ ...base, issueKeys: ["MISSING-9"] });
+    expect(empty[2]).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining("0 eligible of 0 open")
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

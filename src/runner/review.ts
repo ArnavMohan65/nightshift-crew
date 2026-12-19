@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { NightShiftConfig } from "../config.js";
+import { buildMinimalTestEnv } from "../integrations/git-workspace.js";
 import { createInspector } from "../integrations/pr-analysis.js";
 import { SonarQubeClient } from "../integrations/sonarqube.js";
 import { listOpenPrs } from "./preflight.js";
@@ -59,7 +60,7 @@ async function testSnapshot(repo: string, commit: string, command: string) {
   await git(repo, "worktree", "add", "--detach", cwd, commit);
   try {
     await run("sh", ["-c", command], { cwd, timeout: 180000,
-      env: { PATH: process.env.PATH, HOME: cwd, CI: "true" } });
+      env: buildMinimalTestEnv(cwd) });
     return "pass";
   } catch {
     return "fail";

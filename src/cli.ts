@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { createCrewAgents } from "./agents/crew-agents.js";
-import { loadConfig, type ConfigOverrides } from "./config.js";
+import { loadConfig, parseIssueKeys, type ConfigOverrides } from "./config.js";
 import { GitWorktreeManager } from "./integrations/git-workspace.js";
 import { SonarQubeClient } from "./integrations/sonarqube.js";
 import { TirionCliWorker } from "./integrations/tirion-worker.js";
@@ -82,6 +82,9 @@ export function buildOverrides(flags: Record<string, string | boolean>): ConfigO
     overrides.maxPrsPerShift = Number(flags["max-prs"]);
   }
   if (flags["review-idle"] === true) overrides.idleReview = flags.test === true ? "test" : "inspect";
+  if (typeof flags["issue-keys"] === "string") {
+    overrides.issueKeys = parseIssueKeys(flags["issue-keys"]);
+  }
   if (flags["dry-run"] === true) {
     overrides.dryRun = true;
   }
@@ -257,6 +260,7 @@ export function formatHelpText(): string {
       "  --max-cycles <n>          Stop after N polling cycles (0 on resume finishes only active work)",
       "  --pause-before-verify     Stop once after Tirion succeeds, before verification (run only, POSIX)",
       "  --review-idle [--test]    Review open automation PRs during idle cycles. Only test trusted code.",
+      "  --issue-keys <k1,k2>      Restrict remediation & preflight to specific SonarQube issue keys",
       "  --dry-run                 Verify locally without pushing or opening PRs",
       "  --no-pr                   Commit verified fixes to isolated branches without opening PRs"
     ].join("\n");

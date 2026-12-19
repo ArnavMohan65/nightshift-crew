@@ -28,11 +28,23 @@ export function scoreIssuePriority(issue: SonarIssue): number {
   return baseScore + securityTagBonus;
 }
 
+export function filterAllowedIssues(
+  issues: readonly SonarIssue[],
+  allowlist?: readonly string[]
+): SonarIssue[] {
+  if (!allowlist || allowlist.length === 0) {
+    return [...issues];
+  }
+  const allowed = new Set(allowlist);
+  return issues.filter((issue) => allowed.has(issue.key));
+}
+
 export function rankIssuesForRemediation(
   issues: readonly SonarIssue[],
-  excludeKeys: ReadonlySet<string>
+  excludeKeys: ReadonlySet<string>,
+  allowlist?: readonly string[]
 ): SonarIssue[] {
-  return issues
+  return filterAllowedIssues(issues, allowlist)
     .filter((issue) => !excludeKeys.has(issue.key))
     .slice()
     .sort((left, right) => {

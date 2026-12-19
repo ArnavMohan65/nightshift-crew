@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GuardrailConfigSchema } from "../src/config.js";
 import {
   evaluateBlastRadius,
+  filterAllowedIssues,
   rankIssuesForRemediation,
   sanitizeBranchSegment,
   scoreIssuePriority
@@ -92,5 +93,18 @@ describe("guardrails/policy", () => {
     );
     expect(emptyDiff.ok).toBe(false);
     expect(sanitizeBranchSegment("AY_123/Strange Key!!")).toBe("ay_123-strange-key");
+  });
+
+  it("filters and ranks issues strictly when an allowlist is supplied", () => {
+    const smell: SonarIssue = { ...BASE_ISSUE, key: "AY-2", type: "CODE_SMELL", severity: "MINOR", tags: [] };
+    const bug: SonarIssue = { ...BASE_ISSUE, key: "AY-3", type: "BUG", severity: "MAJOR", tags: [] };
+
+    expect(filterAllowedIssues([BASE_ISSUE, smell, bug]).map((i) => i.key)).toEqual(["AY-1", "AY-2", "AY-3"]);
+    expect(filterAllowedIssues([BASE_ISSUE, smell, bug], []).map((i) => i.key)).toEqual(["AY-1", "AY-2", "AY-3"]);
+    expect(rankIssuesForRemediation([smell, bug, BASE_ISSUE], new Set(), ["AY-2", "AY-3"]).map((i) => i.key)).toEqual([
+      "AY-3",
+      "AY-2"
+    ]);
+    expect(rankIssuesForRemediation([smell, bug, BASE_ISSUE], new Set(), ["UNKNOWN"])).toEqual([]);
   });
 });

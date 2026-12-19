@@ -52,6 +52,8 @@ describe("cli helpers and commands", () => {
       "120",
       "--max-prs",
       "5",
+      "--issue-keys",
+      "K-1, K-2, K-1",
       "--dry-run",
       "--no-pr"
     ]);
@@ -70,6 +72,7 @@ describe("cli helpers and commands", () => {
       durationMinutes: 360,
       pollIntervalSeconds: 120,
       maxPrsPerShift: 5,
+      issueKeys: ["K-1", "K-2"],
       dryRun: true,
       createPullRequests: false
     });

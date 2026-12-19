@@ -1,10 +1,24 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { sanitizeBranchSegment } from "../guardrails/policy.js";
 
 const execFileAsync = promisify(execFile);
+
+export function buildMinimalTestEnv(
+  homeDir: string,
+  baseEnv: NodeJS.ProcessEnv = process.env
+): NodeJS.ProcessEnv {
+  return {
+    PATH: baseEnv.PATH ?? "/usr/local/bin:/usr/bin:/bin",
+    HOME: homeDir,
+    TMPDIR: homeDir,
+    CI: "true",
+    NODE_ENV: "test"
+  };
+}
 
 export interface DiffStats {
   changedFiles: string[];
@@ -177,11 +191,13 @@ export class GitWorktreeManager implements GitWorkspacePort {
     worktreeDir: string,
     testCommand: string
   ): Promise<{ passed: boolean; output: string }> {
+    const tempHome = fs.mkdtempSync(path.join(os.tmpdir(), "nightshift-test-"));
     try {
       const { stdout, stderr } = await execFileAsync("sh", ["-c", testCommand], {
         cwd: worktreeDir,
         timeout: 180_000,
-        maxBuffer: 10 * 1024 * 1024
+        maxBuffer: 10 * 1024 * 1024,
+        env: buildMinimalTestEnv(tempHome)
       });
       return {
         passed: true,
@@ -194,6 +210,8 @@ export class GitWorktreeManager implements GitWorkspacePort {
         passed: false,
         output: combined.slice(-2000)
       };
+    } finally {
+      fs.rmSync(tempHome, { recursive: true, force: true });
     }
   }
 

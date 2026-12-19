@@ -86,9 +86,32 @@ describe("additional branch coverage for git-workspace, sonarqube, reporting, an
     expect(diff.changedFiles).toEqual(["staged.js", "new-file.js"]);
     expect(diff.added).toBeGreaterThanOrEqual(2);
 
-    // Verify failing test command capture
+    // Verify failing test command capture and secret env isolation
     const failTest = await git.runTests(first.worktreeDir, "node -e 'process.exit(1)'");
     expect(failTest.passed).toBe(false);
+
+    const prevGemini = process.env.GEMINI_API_KEY;
+    const prevSonar = process.env.SONAR_TOKEN;
+    process.env.GEMINI_API_KEY = "unit-test-gemini-marker";
+    process.env.SONAR_TOKEN = "unit-test-sonar-marker";
+    try {
+      const envProbe = await git.runTests(
+        first.worktreeDir,
+        "node -e 'console.log(JSON.stringify({g: process.env.GEMINI_API_KEY ?? null, s: process.env.SONAR_TOKEN ?? null, h: process.env.HOME, ci: process.env.CI}))'"
+      );
+      expect(envProbe.passed).toBe(true);
+      const observed = JSON.parse(envProbe.output) as { g: string | null; s: string | null; h: string; ci: string };
+      expect(observed.g).toBeNull();
+      expect(observed.s).toBeNull();
+      expect(observed.ci).toBe("true");
+      expect(observed.h).not.toBe(os.homedir());
+      expect(fs.existsSync(observed.h)).toBe(false);
+    } finally {
+      if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGemini;
+      if (prevSonar === undefined) delete process.env.SONAR_TOKEN;
+      else process.env.SONAR_TOKEN = prevSonar;
+    }
 
     // Commit locally with createPr=true on a repo without remote (safe fallback)
     const reviewedTree = await git.stageCandidate(first.worktreeDir);

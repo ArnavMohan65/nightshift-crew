@@ -457,7 +457,7 @@ export async function runNightShift(
         );
         await reviewIdle(config, state, store, options.signal);
       } else {
-        const ranked = rankIssuesForRemediation(openIssues, completedKeys);
+        const ranked = rankIssuesForRemediation(openIssues, completedKeys, config.issueKeys);
         const branches = ranked.length ? await git.existingBranches() : new Set<string>();
         const touched = new Set(Object.values(state.issues).flatMap(item => item.changedFiles));
         const nextIssue = ranked.find(issue => !touched.has(issue.filePath) &&

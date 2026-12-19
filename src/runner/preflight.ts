@@ -5,8 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { NightShiftConfig } from "../config.js";
-import { sanitizeBranchSegment } from "../guardrails/policy.js";
-import { GitWorktreeManager } from "../integrations/git-workspace.js";
+import { filterAllowedIssues, sanitizeBranchSegment } from "../guardrails/policy.js";
+import { buildMinimalTestEnv, GitWorktreeManager } from "../integrations/git-workspace.js";
 import { createInspector, inspectPr } from "../integrations/pr-analysis.js";
 import { SonarQubeClient } from "../integrations/sonarqube.js";
 
@@ -24,7 +24,7 @@ export async function baseline(config: NightShiftConfig) {
     try {
       await run("sh", ["-c", config.targetTestCommand], {
         cwd: checkout, timeout: 180000,
-        env: { PATH: process.env.PATH, HOME: dir, CI: "true" }
+        env: buildMinimalTestEnv(dir)
       });
       return sha;
     } finally {
@@ -92,8 +92,9 @@ async function backlog(config: NightShiftConfig) {
     organization: config.sonarOrganization });
   const git = new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
   const { snapshot, openIssues } = await client.fetchScan(config.sonarProjectKey, config.targetBaseBranch);
+  const scopedIssues = filterAllowedIssues(openIssues, config.issueKeys);
   const branches = await git.existingBranches();
-  const names = openIssues.map(issue => "nightshift/sonar-" + sanitizeBranchSegment(issue.key));
+  const names = scopedIssues.map(issue => "nightshift/sonar-" + sanitizeBranchSegment(issue.key));
   const blocked = names.filter(name => branches.has(name));
   const count = names.length - blocked.length;
   const detail = [

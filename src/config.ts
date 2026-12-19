@@ -34,6 +34,7 @@ export const NightShiftConfigSchema = z.object({
   runsDir: z.string().min(1).default("runs"),
   stateDir: z.string().min(1).default(".nightshift"),
   idleReview: z.enum(["off", "inspect", "test"]).default("off"),
+  issueKeys: z.array(z.string().min(1)).optional(),
   dryRun: z.boolean().default(false),
   createPullRequests: z.boolean().default(true),
   guardrails: GuardrailConfigSchema
@@ -62,6 +63,21 @@ function parseBooleanEnv(raw: string | undefined, fallback: boolean): boolean {
   return fallback;
 }
 
+export function parseIssueKeys(raw: string | undefined): string[] | undefined {
+  if (!raw || raw.trim() === "") {
+    return undefined;
+  }
+  const keys = Array.from(
+    new Set(
+      raw
+        .split(",")
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+    )
+  );
+  return keys.length > 0 ? keys : undefined;
+}
+
 export interface ConfigOverrides {
   targetRepoPath?: string;
   sonarProjectKey?: string;
@@ -71,6 +87,7 @@ export interface ConfigOverrides {
   pollIntervalSeconds?: number;
   maxPrsPerShift?: number;
   idleReview?: NightShiftConfig["idleReview"];
+  issueKeys?: string[];
   dryRun?: boolean;
   createPullRequests?: boolean;
   runsDir?: string;
@@ -151,6 +168,7 @@ export function loadConfig(
     runsDir,
     stateDir,
     idleReview: overrides.idleReview,
+    issueKeys: overrides.issueKeys ?? parseIssueKeys(env.NIGHTSHIFT_ISSUE_KEYS),
     dryRun: overrides.dryRun ?? parseBooleanEnv(env.NIGHTSHIFT_DRY_RUN, false),
     createPullRequests:
       overrides.createPullRequests ?? parseBooleanEnv(env.NIGHTSHIFT_CREATE_PRS, true),
