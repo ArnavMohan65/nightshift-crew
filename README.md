@@ -19,12 +19,31 @@ SonarShift polls SonarQube Cloud, ranks findings, and dispatches **Sonar Tirion 
 |---|---|---|
 | **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.6% Coverage** · 63 Vitest tests (94.45% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
 | **Real-World Zod v4.6.7 Benchmark** | **8 of 9 (`88.9%`)** fixable `src/v4` bugs & smells confirmed **`CLOSED / FIXED`** on SonarCloud (incl. 3 CRITICAL bugs + 1 MAJOR ReDoS) · **2,104/2,104 tests passing** · 2 risky PRs honestly held | [`ArnavMohan65/zod-pilot`](https://github.com/ArnavMohan65/zod-pilot) · [Zod SonarCloud Gate `OK`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_zod-pilot) |
-| **6h 27m Unattended Shift** | **`6h 27m 28s`** overnight run across 25 cycles opening 9 autonomous PRs + 1 honest escalation + mid-shift recovery (0 duplicate PRs) | [Morning Report](./runs/shift-nightshift-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-6h/run.log) · [State Ledger](./runs/shift-nightshift-6h/state.json) |
+| **6h 27m Unattended Shift** | **`6h 27m 28s`** overnight run across 25 cycles opening 9 autonomous PRs + 1 honest escalation + mid-shift recovery (0 duplicate PRs) | [Live Replay Dashboard](https://arnavmohan65.github.io/nightshift-crew/) · [Morning Report](./runs/shift-nightshift-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-6h/run.log) |
 | **Pull-the-Plug Crash Recovery** | Synchronous Omega `SqliteWorkflowRunStore` checkpointing (`durability: "sync"`) survives live `SIGKILL` without repeating completed Tirion work | [SIGKILL Integration Tests](./tests/workflow-and-crash-recovery.test.ts) |
 
 ---
 
-## Architecture (Omega + Tirion Closed-Loop Integration)
+## Architecture & Data Flow
+
+### End-to-End System Data Flow
+
+```mermaid
+flowchart LR
+  CLI["CLI / Cron Scheduler (src/cli.ts)"] --> Runner["NightShift Runner (src/runner/night-shift.ts)"]
+  Sonar["SonarQube Cloud API (issues, hotspots, PR gates)"] <--> Runner
+  Runner <--> SQLite["Omega SQLite Checkpointer + Atomic state.json"]
+  Runner <--> Mem["Omega FileMemoryStore (Cross-Shift Lessons)"]
+  Runner --> Graph["Omega Multi-Agent Graph (triage -> verify -> report)"]
+  Graph --> Worktree["Isolated Git Worktree (nightshift/sonar-*)"]
+  Worktree <--> Tirion["Sonar Tirion CLI (Headless Fix + secrets scan)"]
+  Worktree --> Tests["Secret-Stripped Test Runner (buildMinimalTestEnv)"]
+  Graph -->|"Verified PR only"| GitHub["GitHub Pull Requests (Never pushes to main)"]
+  GitHub -.->|"PR Check Gate"| Sonar
+  Runner --> Outputs["MORNING_REPORT.md + Live Replay Dashboard"]
+```
+
+### Per-Issue Omega + Tirion Closed-Loop Workflow
 
 ```mermaid
 flowchart TD
@@ -132,7 +151,9 @@ npm run nightshift -- run \
   --poll-seconds 300
 ```
 
-### Inspect a Shift (Local Replay Dashboard)
+### Inspect a Shift (Live Replay Dashboard)
+- **Hosted 6h 27m Replay (No Install Needed):** [`https://arnavmohan65.github.io/nightshift-crew/`](https://arnavmohan65.github.io/nightshift-crew/)
+- **Generate Locally or Watch Live:**
 ```bash
 npm run nightshift -- dashboard shift-nightshift-6h
 # For an active shift, watch live in a second terminal:
