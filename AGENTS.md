@@ -64,19 +64,16 @@ Build **SonarShift**: an autonomous overnight **SonarQube & Security Remediation
 
 ---
 
-## 5. Branch, Verification & Repository State (Updated Dec 19, 2026)
+## 5. Branch, Verification & Repository State (Updated Dec 20, 2026)
 
-- **Development branch:** `refactor/streamline-shift` (branched ahead of local `main` and `origin/main` at `2fdfbc1`). Not yet merged/pushed to `main`—requires user approval before merge/push and CI SonarCloud Quality Gate re-verification on `main`.
+- **Main branch (`main` / `origin/main`):** Merged `refactor/streamline-shift` (`74caa5c`) and verified green CI + unmodified SonarCloud Quality Gate **`OK`** (**0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.1% overall / 88.9% new coverage**), followed by Tirion CLI-authored test expansion (`8900a9f`, session `sess_d030012ea7456b10`).
 - **Untracked local runs (preserve, DO NOT blindly stage):** `runs/shift-2026-12-18T22-18-44Z/`, `runs/shift-nightshift-v2-6h/`, and `runs/recovery-20261219T112335Z/`.
-- **Historical published `main` (`2fdfbc1`):** Unmodified SonarCloud Quality Gate `OK`, 85.0% coverage, 0 bugs, 0 vulnerabilities, 0 hotspots, 0 smells, 0.0% duplication.
-- **Latest `refactor/streamline-shift` verification:** Passed **59 tests in 11 files**, **93.77%+ line coverage** (CLI ~89.3%+), `typecheck`, `build`, `tirion secrets scan .`, and `git diff --check`.
+- **Latest local verification:** Passed **63 tests in 11 files**, **94.45% line coverage** (`tirion-worker.ts` 96.42%, `cli.ts` 89.32%), `typecheck`, `build`, `tirion secrets scan .` (51/51 tracked files, 0 findings), and `git diff --check`.
 
-### Key Development Milestones on `refactor/streamline-shift`
-- `10911b0`, `623f8b9`, `40e3c7b` — Streamlined polling and persistence, enforced approval, added cloud verification, bounded retries, dashboard replay, and reviewed-tree publication.
-- `bca8dc0`, `f09ec6d`, `9221437`, `70e8092` — Covered dashboard lifecycle, preflight, outages, deferred backlog, and direct PR revision checks.
-- `858be82`, `59aa10b`, `402f341`, `18047bd` — Added and tested merge review, cached idle maintenance, and separate reporting.
-- `21d6d89` — Added opt-in verification pause (`--pause-before-verify`) and hard-kill (`SIGKILL`) recovery tests.
-- `7231480` + follow-up hardening commit — Consolidated agent docs into `AGENTS.md`, isolated `GitWorktreeManager.runTests` via shared `buildMinimalTestEnv` (stripping API keys/tokens with temp `HOME`), and added typed `--issue-keys` / `NIGHTSHIFT_ISSUE_KEYS` backlog allowlist with unit + preflight tests.
+### Key Development Milestones on `main`
+- `10911b0` → `21d6d89` — Streamlined polling & persistence, enforced approval, added cloud verification, bounded retries, dashboard replay, reviewed-tree publication, preflight, merge-conflict review, cached idle maintenance, `--pause-before-verify`, and hard-kill (`SIGKILL`) recovery tests.
+- `7231480` → `74caa5c` — Consolidated all-in-one `AGENTS.md` (retiring `docs/HANDOFF.md`), isolated `GitWorktreeManager.runTests` via shared `buildMinimalTestEnv` (stripping API keys/tokens with temp `HOME`), added typed `--issue-keys` / `NIGHTSHIFT_ISSUE_KEYS` backlog allowlist, and merged to `main` with unmodified SonarCloud Quality Gate `OK` (89.1% coverage).
+- `8900a9f` — Added 4 focused error-handling, fallback-summary, verifier-feedback, and self-hosted URL unit tests in `tests/tirion-cli-worker.test.ts` directly via **Sonar Tirion CLI** (`sess_d030012ea7456b10`), lifting `tirion-worker.ts` line coverage from `85.71%` → `96.42%`.
 
 ### Useful Commands
 ```bash
@@ -166,8 +163,14 @@ Last observed `main`: `73ff8105ed4caeaf1cddba2fa84bbc27a374b5cf` after settlemen
 | `AaKOYPDEJ7EgO8WEgFJy` | VULNERABILITY | `typescript:S1523` | CRITICAL | `src/v4/core/doc.ts:46` | JIT `new Function` — honest escalation candidate |
 | `AaKOYPDEJ7EgO8WEgFJz` | VULNERABILITY | `typescript:S1523` | CRITICAL | `src/v4/core/doc.ts:50` | JIT `new Function` — honest escalation candidate |
 
-### Existing Scanner Blocker (`pilot/reserved-url-fixture`)
-Tirion flags URL userinfo / HTTP Basic Auth password in the original npm fixture at `src/v4/classic/tests/string.test.ts:406`. A local commit `4124002` on `pilot/reserved-url-fixture` (worktree `state/fixture.0ZA8ul`) swaps that fixture URL to `example.com` while preserving URL userinfo parsing; it passed all 2,100 selected tests and unmodified `tirion secrets scan .`. Inspect and get user approval before merging/pushing to `zod-pilot` `main`; treat strictly as benchmark preparation, never autonomous remediation.
+### Completed Zod Pilot Results (`ArnavMohan65/zod-pilot` `main` @ `835dd2e`, Dec 20, 2026)
+- **Fixture blocker resolved:** Merged `pilot/reserved-url-fixture` (`4124002`) into `main` (1-line `example.com` fixture swap, 336/336 files secret-clean) and enabled SonarCloud GitHub App access.
+- **Waves executed (`state/runs/`):** `zod-pilot-wave1` (PR #1), `zod-pilot-wave2` (PRs #2–#5), `zod-pilot-wave3a` (PR #6), `zod-pilot-wave3b` (PR #7), `zod-pilot-wave3c` (PR #8).
+- **Confirmed Resolved on SonarCloud `main` (`835dd2e`): 8 of 9 (`88.9%`) fixable `src/v4` findings `CLOSED / FIXED`!**
+  - **Quality Gate:** `NONE` → **`OK` (PASSED)** · **Bugs:** **`9 → 4` (`-5`)** · **Code Smells:** **`200 → 197` (`-3`)** · **Vulnerabilities:** `4 → 4` · **Hotspots:** `0`.
+  - **Tests:** **`2,104 / 2,104` passing across 134 suites** (+4 new regression tests added by Tirion).
+  - **Merged & Confirmed `CLOSED / FIXED`:** PR #1 (`S7737` ×2), PR #3 (`S2871` CRITICAL BUG), PR #4 (`S3923` MAJOR BUG), PR #5 (`S8786` MAJOR ReDoS), PR #6 (`S4335` CRITICAL BUG ×2), PR #8 (`S9383` MAJOR BUG; Omega recalled 2 cross-shift lessons).
+  - **Honest Holds (Verified via `review-prs --test`):** PR #7 (`S6544`, flagged `Hold` — SonarCloud PR Gate caught `ERROR` in Tirion's extra `shouldRun instanceof Promise` branch at `schemas.ts:253`); PR #2 (`S1523` CRITICAL VULN, flagged `Review` — added JIT hardening, held because `new Function` is intentional in Zod's JIT compiler).
 
 ---
 
@@ -176,17 +179,12 @@ Tirion flags URL userinfo / HTTP Basic Auth password in the original npm fixture
 1. **[DONE] Establish Zod baseline:** Full paginated inventory (`213` open, `13` eligible `src/v4` findings), confirmed `sonar.autoscan.enabled=true`, explained `Gate=NONE` (`history=1`).
 2. **[DONE] Harden execution:** Extracted `buildMinimalTestEnv` and isolated `GitWorktreeManager.runTests`, `preflight.ts`, and `review.ts` with temp `HOME` + secret-stripping regression test.
 3. **[DONE] Constrain live work:** Added typed `--issue-keys` / `NIGHTSHIFT_ISSUE_KEYS` allowlist across `policy.ts`, `config.ts`, `cli.ts`, `night-shift.ts`, and `preflight.ts` with unit + preflight tests.
-4. **[NEXT] Resolve Zod fixture blocker & merge `refactor/streamline-shift`:**
-   - Inspect `sonarshift-zod-pilot/state/fixture.0ZA8ul` (`git diff main...HEAD`, `../../tools/test.sh`, `tirion secrets scan .`).
-   - With user approval: (a) merge `refactor/streamline-shift` → `nightshift-crew` `main` & push to verify green CI + unmodified SonarCloud Quality Gate `OK`, and (b) merge `pilot/reserved-url-fixture` → `ArnavMohan65/zod-pilot` `main` & push to trigger Analysis #2 and unblock secret scanning.
-5. **Scoped Zod Pilot Execution & Measurement:**
-   - Run `preflight` with `--issue-keys` targeting 1–2 clean `S7737` smells first (`AaKOYPClJ7EgO8WEgFJt`, `AaKOYPDRJ7EgO8WEgFJ1`), then 2–3 real bugs/smells (`S3923`, `S2871`, `S8786`), plus optionally 1 `S1523` JIT vulnerability (`AaKOYPDgJ7EgO8WEgFJ2`) to demonstrate honest escalation.
-   - Count confirmed resolution ONLY after accepted changes pass all 2,100 tests AND SonarCloud `main` reanalysis confirms resolution.
-6. **Final Submission & Demo Polish:**
-   - Ensure visible Tirion-authored commit(s) on `nightshift-crew` for Sonar's 25-pt rubric.
-   - Update README disclosures & check clean-checkout `npm ci --ignore-scripts` reproducibility.
-   - Record ≤ 3-minute demo video: problem (0–20s), building with Tirion (20–40s), agent handoffs (40–65s), genuine live kill & checkpoint recovery (65–105s), autonomous PRs & independent escalation (105–135s), overnight & independent Zod benchmark evidence (135–165s), morning report (165–180s). Label each run clearly—never splice into a false continuous timeline.
-   - Publish social posts (X/LinkedIn) and submit hackathon form before Dec 23, 11:59 PM IST.
+4. **[DONE] Merge `refactor/streamline-shift` & resolve Zod fixture blocker:** `nightshift-crew` `main` passed CI + unmodified SonarCloud Quality Gate `OK` (`89.1%` coverage, 0 issues); `zod-pilot` fixture `4124002` merged.
+5. **[DONE] Scoped Zod Pilot Execution & Measurement:** **8/9 (`88.9%`)** fixable `src/v4` findings confirmed `CLOSED / FIXED` on SonarCloud `main` (`835dd2e`, Quality Gate `OK`, 2,104/2,104 tests passing) + 2 honest holds (`#7`, `#2`).
+6. **[DONE] Tirion Build Proof & Repo Docs Polish:** Added Tirion CLI-authored unit tests (`8900a9f`, `sess_d030012ea7456b10`, 63 tests / 94.45% local line coverage) and updated `README.md` & `AGENTS.md` with verified Zod benchmark results.
+7. **[FINAL] Demo Video, Social Post & Submission (Due Dec 23, 11:59 PM IST):**
+   - Record ≤ 3-minute demo video: problem (0–20s), building with Tirion (20–40s), agent handoffs (40–65s), genuine live kill & checkpoint recovery (65–105s), autonomous PRs & honest holds (105–135s), overnight 6h27m + real Zod 4.6.7 benchmark evidence (135–165s), morning report & dashboard (165–180s). Label each run clearly—never splice into a false continuous timeline.
+   - Publish social post (X/LinkedIn) mentioning Sonar + Future AGI + WeMakeDevs (`future-agi/omega` already starred) and submit the official hackathon form.
 
 Example Zod pilot preflight command (does not launch a shift):
 ```bash

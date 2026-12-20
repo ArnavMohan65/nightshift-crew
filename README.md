@@ -73,7 +73,7 @@ flowchart TD
 
 SonarShift completed an unattended **`6h 27m 28s`** overnight shift (**`shift-nightshift-6h`**, `2026-12-18T07:42:53Z` → `2026-12-18T14:10:31Z`) against [`ArnavMohan65/nightshift-demo-target`](https://github.com/ArnavMohan65/nightshift-demo-target):
 
-- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 85.0% Coverage** (unmodified Sonar way Quality Gate)
+- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.1%+ Coverage** (unmodified Sonar way Quality Gate; 63 Vitest tests, 94.45% local line coverage, including [Tirion CLI-authored tests](./tests/tirion-cli-worker.test.ts) from session `sess_d030012ea7456b10`)
 - **Morning Handover Report:** [`runs/shift-nightshift-6h/MORNING_REPORT.md`](./runs/shift-nightshift-6h/MORNING_REPORT.md)
 - **Full 6-Hour Timestamped Logs:** [`runs/shift-nightshift-6h/run.log`](./runs/shift-nightshift-6h/run.log) | [`runs/shift-nightshift-6h/run.jsonl`](./runs/shift-nightshift-6h/run.jsonl)
 - **Pull Requests Opened Autonomously:** **9 locally verified PRs** opened during the 6-hour shift ([PR #2](https://github.com/ArnavMohan65/nightshift-demo-target/pull/2) – [PR #10](https://github.com/ArnavMohan65/nightshift-demo-target/pull/10), plus [PR #1](https://github.com/ArnavMohan65/nightshift-demo-target/pull/1) from the initial smoke test), proposing fixes for CRITICAL/MAJOR vulnerabilities (`S5542`, `S4790`, `S2245`, `S5332`), bugs (`S3923`, `S1764`), and code smells (`S6679`), each with regression tests + `tirion secrets scan .` + blast-radius checks.
@@ -81,6 +81,28 @@ SonarShift completed an unattended **`6h 27m 28s`** overnight shift (**`shift-ni
 - **Restart evidence:** The [shift ledger](./runs/shift-nightshift-6h/state.json) records nine completed issues preserved at `10:55:21Z` and no active thread at restart. A separate [integration test](./tests/workflow-and-crash-recovery.test.ts) interrupts a workflow after the simulated Tirion step and checks that resume skips that step using real Omega SQLite checkpoints.
 - **Live Self-Healing & Cross-Shift Memory:** Exercised Omega’s `workflowLoopEdge` retry loop (PR #6 passed on attempt 2 after Verifier feedback) and `FileMemoryStore` cross-shift lesson recall across 7 cycles.
 - **Transparency Note:** Two simulated developer commits (Wave 1 at `10:09Z` and Wave 2 at `12:15Z`) were pushed to `nightshift-demo-target` during the 6-hour shift to prove real continuous mid-shift detection, SonarQube Cloud scanning, and autonomous remediation across the full window.
+
+---
+
+## Independent Open-Source Benchmark — Real Zod v4.6.7
+
+To prove SonarShift works beyond our own demo app, we evaluated it against an unmodified snapshot of real upstream **[Zod v4.6.7](https://github.com/colinhacks/zod)** (336 files, 5,200-line `schemas.ts`, 2,100+ Vitest runtime tests) mirrored at [`ArnavMohan65/zod-pilot`](https://github.com/ArnavMohan65/zod-pilot) and scanned by [`ArnavMohan65_zod-pilot`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_zod-pilot) on SonarQube Cloud (no planted bugs).
+
+- **Outcome on `main` (`835dd2e`):** **8 of 9 (`88.9%`)** fixable `src/v4` bugs & smells **confirmed `CLOSED / FIXED`** on SonarQube Cloud reanalysis; Quality Gate **`OK` (PASSED)**; Bugs **`9 → 4`**, Code Smells **`200 → 197`**; **`2,104 / 2,104` Vitest tests passing** across 134 suites (+4 new regression tests added by Tirion).
+- **Scoped Execution & Safety:** Used `--issue-keys` allowlist, minimal secret-stripped test isolation (`buildMinimalTestEnv`), cross-shift Omega `FileMemoryStore` lesson recall, and `review-prs --test` merge simulation.
+
+| PR | Issue Key | Rule & Severity | File | Diff | Outcome |
+|---|---|---|---|---|---|
+| [#1](https://github.com/ArnavMohan65/zod-pilot/pull/1) | `AaKOYPClJ7EgO8WEgFJt` + `...FJ1` | `S7737` MINOR Smell (×2) | `src/v4/core/json-schema-generator.ts`, `to-json-schema.ts` | `+23/-2` | **Merged · Confirmed `CLOSED / FIXED`** |
+| [#3](https://github.com/ArnavMohan65/zod-pilot/pull/3) | `AaKOYPBvJ7EgO8WEgFJj` | `S2871` **CRITICAL BUG** | `src/v4/classic/from-json-schema.ts` | `+8/-1` | **Merged · Confirmed `CLOSED / FIXED`** |
+| [#4](https://github.com/ArnavMohan65/zod-pilot/pull/4) | `AaKOYPB8J7EgO8WEgFJk` | `S3923` **MAJOR BUG** | `src/v4/locales/he.ts` | `+10/-1` | **Merged · Confirmed `CLOSED / FIXED`** |
+| [#5](https://github.com/ArnavMohan65/zod-pilot/pull/5) | `AaKOYPDMJ7EgO8WEgFJ0` | `S8786` **MAJOR ReDoS** | `src/v4/core/util.ts` | `+14/-1` | **Merged · Confirmed `CLOSED / FIXED`** |
+| [#6](https://github.com/ArnavMohan65/zod-pilot/pull/6) | `AaKOYPDCJ7EgO8WEgFJw` + `...FJx` | `S4335` **CRITICAL BUG** (×2) | `src/v4/core/schemas.ts` | `+10/-2` | **Merged · Confirmed `CLOSED / FIXED`** |
+| [#8](https://github.com/ArnavMohan65/zod-pilot/pull/8) | `AaKOYPDCJ7EgO8WEgFJv` | `S9383` **MAJOR BUG** | `src/v4/core/schemas.ts` | `+18/-1` | **Merged · Confirmed `CLOSED / FIXED`** |
+| [#7](https://github.com/ArnavMohan65/zod-pilot/pull/7) | `AaKOYPDCJ7EgO8WEgFJu` | `S6544` MAJOR BUG | `src/v4/core/schemas.ts` | `+39/-2` | **Held (`review-prs`: Hold)** — SonarCloud PR Gate caught `ERROR` (`S6544`) in an extra branch |
+| [#2](https://github.com/ArnavMohan65/zod-pilot/pull/2) | `AaKOYPDgJ7EgO8WEgFJ2` | `S1523` CRITICAL VULN | `src/v4/core/compile.ts` | `+19/-1` | **Held (Human Review)** — Added JIT hardening, but `new Function` is intentional in Zod's JIT compiler |
+
+- **Benchmark Disclosures:** One pre-benchmark fixture commit (`4124002`) replaced a third-party URL userinfo fixture in `src/v4/classic/tests/string.test.ts:406` with `example.com` so the unmodified `tirion secrets scan .` scanner could run cleanly; 3 of 137 classic test suites (`redos`, `file`, `to-json-schema`) were omitted due to optional dev dependencies not bundled in the npm package snapshot.
 
 ---
 
