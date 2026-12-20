@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SonarShift · Mission Control</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1019;color:#ecf3fc;margin:0 auto;padding:4vw;max-width:1320px;font:15px system-ui}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding-bottom:20px;border-bottom:1px solid #263546;font-size:20px;font-weight:650}
+small,time,label{font:12px monospace;color:#a4b5cb;letter-spacing:.05em}h1{font-size:clamp(24px,4vw,46px);letter-spacing:-.045em;margin:36px 0 6px;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0 0 16px}b,a,#mode{color:#60e5c1}strong{font-size:32px;display:block;margin-top:9px}
+section,article{background:#111c2b;border:1px solid #263548;border-radius:14px;padding:22px;min-width:0}
+main,#stats{display:grid;gap:16px;margin:24px 0;grid-template-columns:1.4fr 1fr}#stats{grid-template-columns:repeat(4,1fr)}
+.line{padding:15px 0;border-top:1px solid #263548;font-size:14px;overflow-wrap:anywhere}
+button{font:inherit;color:#dbebff;background:#203149;border:1px solid #364a64;border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#60e5c1;color:#0a1019}input{accent-color:#60e5c1;width:100%;margin:22px 0}
+.warn{color:#ffc38a}.good{color:#60e5c1}p{margin:5px 0;color:#a4b5cb}#feed{min-height:260px}
+@media(max-width:820px){main{grid-template-columns:1fr}#stats{grid-template-columns:1fr 1fr}article,section{padding:15px}}
+</style>
+<header><span><b>◉</b> SonarShift &nbsp; <small>MISSION CONTROL</small></span><small id="mode"></small></header>
+<h1 id="project"></h1><p id="stamp"></p>
+<div id="stats"></div>
+<main>
+<section><nav><h2>Review queue</h2><button id="hold" aria-pressed="false">Needs attention</button></nav><div id="queue"></div></section>
+<section><nav><h2>Shift timeline</h2><button id="play">Replay</button></nav>
+<small id="cursor"></small><input aria-label="Event position" id="slider" type="range" min="0"><div id="feed"></div></section>
+</main>
+<small>UTC · Totals and review queue reflect the latest snapshot. Replay advances one recorded event at a time.</small>
+<script>
+const data={"project":"ArnavMohan65_nightshift-demo-target","status":"completed","cycles":25,"workers":12,"gate":"ERROR","updated":"2026-12-18T14:10:22.205Z","events":[["2026-12-18T07:42:53.651Z","shift_start","","INFO"],["2026-12-18T07:42:53.652Z","scan_sonar","","INFO"],["2026-12-18T07:42:55.111Z","issue_selected","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:42:55.129Z","memory_recall","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:43:04.271Z","prepare_branch","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:43:04.277Z","tirion_solver","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:44:47.291Z","tirion_solver","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:44:48.758Z","verify_gate","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:44:55.733Z","verifier_decision","AaKEAWH4FkI6YQwgFDBV","WARN"],["2026-12-18T07:44:55.737Z","tirion_solver","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:46:15.295Z","tirion_solver","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:46:17.005Z","verify_gate","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:46:22.440Z","verifier_decision","AaKEAWH4FkI6YQwgFDBV","INFO"],["2026-12-18T07:46:25.318Z","shift_sleep","","INFO"],["2026-12-18T08:01:25.419Z","scan_sonar","","INFO"],["2026-12-18T08:01:27.645Z","issue_selected","AaKIFJ7IGobwtNKb2ShZ","INFO"],["2026-12-18T08:01:42.593Z","prepare_branch","AaKIFJ7IGobwtNKb2ShZ","INFO"],["2026-12-18T08:01:42.597Z","tirion_solver","AaKIFJ7IGobwtNKb2ShZ","INFO"],["2026-12-18T08:04:59.268Z","tirion_solver","AaKIFJ7IGobwtNKb2ShZ","INFO"],["2026-12-18T08:05:01.089Z","verify_gate","AaKIFJ7IGobwtNKb2ShZ","INFO"],["2026-12-18T08:05:28.041Z","verifier_decision","AaKIFJ7IGobwtNKb2ShZ","INFO"],["2026-12-18T08:05:34.154Z","publish_pr","AaKIFJ7IGobwtNKb2ShZ","INFO"],["2026-12-18T08:05:34.246Z","shift_sleep","","INFO"],["2026-12-18T08:20:34.345Z","scan_sonar","","INFO"],["2026-12-18T08:20:35.900Z","issue_selected","AaKEAWH4FkI6YQwgFDBW","INFO"],["2026-12-18T08:20:35.906Z","memory_recall","AaKEAWH4FkI6YQwgFDBW","INFO"],["2026-12-18T08:20:43.034Z","prepare_branch","AaKEAWH4FkI6YQwgFDBW","INFO"],["2026-12-18T08:20:43.037Z","tirion_solver","AaKEAWH4FkI6YQwgFDBW","INFO"],["2026-12-18T08:22:11.687Z","tirion_solver","AaKEAWH4FkI6YQwgFDBW","INFO"],["2026-12-18T08:22:13.310Z","verify_gate","AaKEAWH4FkI6YQwgFDBW","INFO"],["2026-12-18T08:22:19.502Z","verifier_decision","AaKEAWH4FkI6YQwgFDBW","INFO"],["2026-12-18T08:22:25.473Z","publish_pr","AaKEAWH4FkI6YQwgFDBW","INFO"],["2026-12-18T08:22:25.501Z","shift_sleep","","INFO"],["2026-12-18T08:37:25.604Z","scan_sonar","","INFO"],["2026-12-18T08:37:27.026Z","issue_selected","AaKIFJ8oGobwtNKb2Shc","INFO"],["2026-12-18T08:37:33.658Z","prepare_branch","AaKIFJ8oGobwtNKb2Shc","INFO"],["2026-12-18T08:37:33.661Z","tirion_solver","AaKIFJ8oGobwtNKb2Shc","INFO"],["2026-12-18T08:38:57.602Z","tirion_solver","AaKIFJ8oGobwtNKb2Shc","INFO"],["2026-12-18T08:38:59.415Z","verify_gate","AaKIFJ8oGobwtNKb2Shc","INFO"],["2026-12-18T08:39:09.831Z","verifier_decision","AaKIFJ8oGobwtNKb2Shc","INFO"],["2026-12-18T08:39:16.637Z","publish_pr","AaKIFJ8oGobwtNKb2Shc","INFO"],["2026-12-18T08:39:16.670Z","shift_sleep","","INFO"],["2026-12-18T08:54:16.771Z","scan_sonar","","INFO"],["2026-12-18T08:54:18.279Z","issue_selected","AaKEAWGaFkI6YQwgFDBU","INFO"],["2026-12-18T08:54:30.894Z","prepare_branch","AaKEAWGaFkI6YQwgFDBU","INFO"],["2026-12-18T08:54:30.898Z","tirion_solver","AaKEAWGaFkI6YQwgFDBU","INFO"],["2026-12-18T08:55:59.028Z","tirion_solver","AaKEAWGaFkI6YQwgFDBU","INFO"],["2026-12-18T08:56:01.042Z","verify_gate","AaKEAWGaFkI6YQwgFDBU","INFO"],["2026-12-18T08:56:05.512Z","verifier_decision","AaKEAWGaFkI6YQwgFDBU","INFO"],["2026-12-18T08:56:11.666Z","publish_pr","AaKEAWGaFkI6YQwgFDBU","INFO"],["2026-12-18T08:56:11.694Z","shift_sleep","","INFO"],["2026-12-18T09:11:11.734Z","scan_sonar","","INFO"],["2026-12-18T09:11:13.352Z","issue_selected","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:11:13.365Z","memory_recall","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:11:19.869Z","prepare_branch","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:11:19.873Z","tirion_solver","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:13:21.292Z","tirion_solver","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:13:23.564Z","verify_gate","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:13:35.373Z","verifier_decision","AaKIFJ7IGobwtNKb2Shb","WARN"],["2026-12-18T09:13:35.379Z","tirion_solver","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:15:34.382Z","tirion_solver","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:15:36.609Z","verify_gate","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:15:43.222Z","verifier_decision","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:15:49.570Z","publish_pr","AaKIFJ7IGobwtNKb2Shb","INFO"],["2026-12-18T09:15:49.706Z","shift_sleep","","INFO"],["2026-12-18T09:30:49.805Z","scan_sonar","","INFO"],["2026-12-18T09:30:51.447Z","issue_selected","AaKIFJ7IGobwtNKb2Sha","INFO"],["2026-12-18T09:30:51.458Z","memory_recall","AaKIFJ7IGobwtNKb2Sha","INFO"],["2026-12-18T09:30:57.335Z","prepare_branch","AaKIFJ7IGobwtNKb2Sha","INFO"],["2026-12-18T09:30:57.338Z","tirion_solver","AaKIFJ7IGobwtNKb2Sha","INFO"],["2026-12-18T09:32:37.188Z","tirion_solver","AaKIFJ7IGobwtNKb2Sha","INFO"],["2026-12-18T09:32:38.865Z","verify_gate","AaKIFJ7IGobwtNKb2Sha","INFO"],["2026-12-18T09:32:43.665Z","verifier_decision","AaKIFJ7IGobwtNKb2Sha","INFO"],["2026-12-18T09:32:50.456Z","publish_pr","AaKIFJ7IGobwtNKb2Sha","INFO"],["2026-12-18T09:32:50.550Z","shift_sleep","","INFO"],["2026-12-18T09:47:50.649Z","scan_sonar","","INFO"],["2026-12-18T09:47:52.303Z","backlog_clear","","INFO"],["2026-12-18T09:47:52.303Z","shift_sleep","","INFO"],["2026-12-18T10:02:52.372Z","scan_sonar","","INFO"],["2026-12-18T10:02:53.664Z","backlog_clear","","INFO"],["2026-12-18T10:02:53.664Z","shift_sleep","","INFO"],["2026-12-18T10:17:53.765Z","scan_sonar","","INFO"],["2026-12-18T10:17:56.528Z","issue_selected","AaKIoYUny0GA5YuOTF--","INFO"],["2026-12-18T10:17:56.537Z","memory_recall","AaKIoYUny0GA5YuOTF--","INFO"],["2026-12-18T10:18:06.825Z","prepare_branch","AaKIoYUny0GA5YuOTF--","INFO"],["2026-12-18T10:18:06.829Z","tirion_solver","AaKIoYUny0GA5YuOTF--","INFO"],["2026-12-18T10:18:58.836Z","tirion_solver","AaKIoYUny0GA5YuOTF--","INFO"],["2026-12-18T10:19:00.614Z","verify_gate","AaKIoYUny0GA5YuOTF--","INFO"],["2026-12-18T10:19:08.102Z","verifier_decision","AaKIoYUny0GA5YuOTF--","INFO"],["2026-12-18T10:19:14.438Z","publish_pr","AaKIoYUny0GA5YuOTF--","INFO"],["2026-12-18T10:19:14.469Z","shift_sleep","","INFO"],["2026-12-18T10:34:14.505Z","scan_sonar","","INFO"],["2026-12-18T10:34:16.295Z","issue_selected","AaKIoYUny0GA5YuOTF-9","INFO"],["2026-12-18T10:34:16.298Z","memory_recall","AaKIoYUny0GA5YuOTF-9","INFO"],["2026-12-18T10:34:23.916Z","prepare_branch","AaKIoYUny0GA5YuOTF-9","INFO"],["2026-12-18T10:34:23.919Z","tirion_solver","AaKIoYUny0GA5YuOTF-9","INFO"],["2026-12-18T10:35:08.758Z","tirion_solver","AaKIoYUny0GA5YuOTF-9","INFO"],["2026-12-18T10:35:10.347Z","verify_gate","AaKIoYUny0GA5YuOTF-9","INFO"],["2026-12-18T10:35:16.044Z","verifier_decision","AaKIoYUny0GA5YuOTF-9","INFO"],["2026-12-18T10:35:22.633Z","publish_pr","AaKIoYUny0GA5YuOTF-9","INFO"],["2026-12-18T10:35:22.661Z","shift_sleep","","INFO"],["2026-12-18T10:50:22.692Z","scan_sonar","","INFO"],["2026-12-18T10:50:23.911Z","backlog_clear","","INFO"],["2026-12-18T10:50:23.912Z","shift_sleep","","INFO"],["2026-12-18T10:55:21.095Z","crash_recovery","","WARN"],["2026-12-18T10:55:21.097Z","scan_sonar","","INFO"],["2026-12-18T10:55:22.399Z","backlog_clear","","INFO"],["2026-12-18T10:55:22.399Z","shift_sleep","","INFO"],["2026-12-18T11:10:22.492Z","scan_sonar","","INFO"],["2026-12-18T11:10:25.150Z","backlog_clear","","INFO"],["2026-12-18T11:10:25.150Z","shift_sleep","","INFO"],["2026-12-18T11:25:25.254Z","scan_sonar","","INFO"],["2026-12-18T11:25:26.643Z","backlog_clear","","INFO"],["2026-12-18T11:25:26.644Z","shift_sleep","","INFO"],["2026-12-18T11:40:26.648Z","scan_sonar","","INFO"],["2026-12-18T11:40:28.424Z","backlog_clear","","INFO"],["2026-12-18T11:40:28.424Z","shift_sleep","","INFO"],["2026-12-18T11:55:28.523Z","scan_sonar","","INFO"],["2026-12-18T11:55:30.024Z","backlog_clear","","INFO"],["2026-12-18T11:55:30.024Z","shift_sleep","","INFO"],["2026-12-18T12:10:30.128Z","scan_sonar","","INFO"],["2026-12-18T12:10:32.030Z","backlog_clear","","INFO"],["2026-12-18T12:10:32.030Z","shift_sleep","","INFO"],["2026-12-18T12:25:32.071Z","scan_sonar","","INFO"],["2026-12-18T12:25:33.915Z","issue_selected","AaKJFGAOSKTl7F3mQpEz","INFO"],["2026-12-18T12:25:33.973Z","memory_recall","AaKJFGAOSKTl7F3mQpEz","INFO"],["2026-12-18T12:25:48.294Z","prepare_branch","AaKJFGAOSKTl7F3mQpEz","INFO"],["2026-12-18T12:25:48.299Z","tirion_solver","AaKJFGAOSKTl7F3mQpEz","INFO"],["2026-12-18T12:26:50.032Z","tirion_solver","AaKJFGAOSKTl7F3mQpEz","INFO"],["2026-12-18T12:26:51.864Z","verify_gate","AaKJFGAOSKTl7F3mQpEz","INFO"],["2026-12-18T12:26:56.285Z","verifier_decision","AaKJFGAOSKTl7F3mQpEz","INFO"],["2026-12-18T12:27:03.134Z","publish_pr","AaKJFGAOSKTl7F3mQpEz","INFO"],["2026-12-18T12:27:03.186Z","shift_sleep","","INFO"],["2026-12-18T12:42:03.264Z","scan_sonar","","INFO"],["2026-12-18T12:42:04.677Z","backlog_clear","","INFO"],["2026-12-18T12:42:04.677Z","shift_sleep","","INFO"],["2026-12-18T12:57:04.780Z","scan_sonar","","INFO"],["2026-12-18T12:57:06.397Z","backlog_clear","","INFO"],["2026-12-18T12:57:06.398Z","shift_sleep","","INFO"],["2026-12-18T13:12:06.479Z","scan_sonar","","INFO"],["2026-12-18T13:12:08.175Z","backlog_clear","","INFO"],["2026-12-18T13:12:08.175Z","shift_sleep","","INFO"],["2026-12-18T13:27:08.277Z","scan_sonar","","INFO"],["2026-12-18T13:27:09.583Z","backlog_clear","","INFO"],["2026-12-18T13:27:09.583Z","shift_sleep","","INFO"],["2026-12-18T13:42:09.687Z","scan_sonar","","INFO"],["2026-12-18T13:42:11.476Z","backlog_clear","","INFO"],["2026-12-18T13:42:11.476Z","shift_sleep","","INFO"],["2026-12-18T13:57:11.565Z","scan_sonar","","INFO"],["2026-12-18T13:57:13.315Z","backlog_clear","","INFO"],["2026-12-18T13:57:13.315Z","shift_sleep","","INFO"],["2026-12-18T14:10:31.672Z","shift_end","","INFO"]],"rows":[{"rule":"javascript:S4790","file":"src/crypto.js","severity":"CRITICAL","attempts":1,"status":"escalated","gate":"unverified","pr":""},{"rule":"javascript:S5542","file":"src/auth-token.js","severity":"CRITICAL","attempts":1,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/2"},{"rule":"javascript:S2245","file":"src/crypto.js","severity":"MAJOR","attempts":1,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/3"},{"rule":"javascript:S5332","file":"src/http-client.js","severity":"MINOR","attempts":1,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/4"},{"rule":"javascript:S3923","file":"src/ledger.js","severity":"MAJOR","attempts":1,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/5"},{"rule":"javascript:S1764","file":"src/auth-token.js","severity":"MAJOR","attempts":2,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/6"},{"rule":"javascript:S6679","file":"src/auth-token.js","severity":"MAJOR","attempts":1,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/7"},{"rule":"javascript:S4790","file":"src/export-report.js","severity":"CRITICAL","attempts":1,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/8"},{"rule":"javascript:S5332","file":"src/export-report.js","severity":"MINOR","attempts":1,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/9"},{"rule":"javascript:S3923","file":"src/retry-policy.js","severity":"MAJOR","attempts":1,"status":"pr_opened","gate":"unverified","pr":"https://github.com/ArnavMohan65/nightshift-demo-target/pull/10"}]};
+const el=id=>document.getElementById(id);
+function add(parent,tag,text,style=""){
+  const node=document.createElement(tag);
+  node.textContent=text;node.className=style;parent.append(node);return node;
+}
+const live=data.status==="running";
+el("project").textContent=data.project;
+el("mode").textContent=live?"LIVE SNAPSHOT":"RECORDED SHIFT / "+data.status.toUpperCase();
+el("stamp").textContent="Updated "+data.updated+"    ·    Target quality gate "+data.gate;
+for(const [title,value] of [["Scan cycles",data.cycles],["Tirion runs",data.workers],["PRs opened",data.rows.filter(r=>r.pr).length],["Escalations",data.rows.filter(r=>r.status==="escalated").length]]){
+  const card=add(el("stats"),"article","");add(card,"label",title);add(card,"strong",value);
+}
+const attention=r=>r.status!=="pr_opened"||r.gate!=="passed";
+function renderQueue(filtered){
+  el("queue").replaceChildren();
+  const rows=data.rows.filter(r=>!filtered||attention(r)).sort((a,b)=>Number(attention(b))-Number(attention(a)));
+  for(const r of rows){
+    const line=add(el("queue"),"div","","line");
+    const info=add(line,"div",r.rule+" · "+r.severity);
+    add(info,"p",r.file);add(info,"small",r.attempts+" attempts · "+r.status.replaceAll("_"," "));
+    const badge=add(line,r.pr?"a":"span",r.pr?"PR #"+r.pr.split("/").pop()+" / "+r.gate:r.status.replaceAll("_"," "),attention(r)?"warn":"good");
+    if(r.pr)badge.href=r.pr;
+  }
+  if(data.reviewUnavailable)add(el("queue"),"p","Refresh failed. Previous PR results are stale.","warn");
+  if(data.review){
+    const review=data.review;
+    const group=add(el("queue"),"div","");
+    add(group,"h3","Existing PRs · "+review.rows.length+" reviewed · "+review.pairs+" conflict pairs");
+    add(group,"small",review.checkedAt+" · base "+review.base+(review.reused?" · reused merge results":""));
+    for(const r of review.rows){
+      const hold=data.reviewUnavailable||!r.clean||r.gate!=="passed"||r.tests!=="pass"||r.flags.length||r.conflicts.length;
+      if(filtered&&!hold)continue;
+      const row=add(group,"div","","line");
+      const info=add(row,"div",r.label+" · "+r.sha);
+      add(info,"small",(r.clean?"Clean merge":"Base conflict")+" · tests "+r.tests);
+      if(r.flags.length)add(info,"p",r.flags.join(" · "));
+      if(r.conflicts.length)add(info,"p","Conflicts with "+r.conflicts.join(", "));
+      add(row,"span",data.reviewUnavailable?"stale":r.gate,hold?"warn":"good");
+    }
+  }else if(!rows.length&&!data.reviewUnavailable)add(el("queue"),"p","No matching records.");
+}
+renderQueue(false);
+el("hold").onclick=()=>{
+  const filter=el("hold").getAttribute("aria-pressed")!=="true";
+  el("hold").setAttribute("aria-pressed",String(filter));renderQueue(filter);
+};
+const slider=el("slider"),play=el("play"),count=data.events.length;
+let timer;
+function show(index){
+  slider.value=index;el("feed").replaceChildren();
+  el("cursor").textContent=count?"Event "+(index+1)+" / "+count:"Waiting for events";
+  for(const [date,phase,key,level] of data.events.slice(Math.max(0,index-8),index+1).reverse()){
+    const row=add(el("feed"),"div","","line");
+    add(row,"time",date.slice(11,19));add(row,"span",phase.replaceAll("_"," "),level==="INFO"?"":"warn");
+    if(key)add(row,"small",key);
+  }
+}
+function stop(){clearInterval(timer);timer=null;play.textContent="Replay";}
+slider.max=Math.max(0,count-1);show(count-1);
+slider.oninput=()=>{stop();show(Number(slider.value));};
+play.disabled=!count;
+play.onclick=()=>{
+  if(timer)return stop();
+  if(Number(slider.value)>=count-1)show(0);
+  play.textContent="Pause";
+  timer=setInterval(()=>{
+    if(Number(slider.value)>=count-1)return stop();
+    show(Number(slider.value)+1);
+  },500);
+};
+if(live)setInterval(()=>{if(!timer&&Number(slider.value)>=count-1)location.reload();},5000);
+</script></html>
