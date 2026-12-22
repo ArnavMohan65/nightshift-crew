@@ -1,25 +1,14 @@
 import { formatReview } from "../runner/review.js";
 import fs from "node:fs";
 import type { IssueExecutionRecord, ShiftState, SonarSnapshot } from "../types.js";
+import { formatDuration } from "./format-duration.js";
+import { renderShortVersion } from "./short-version.js";
+
+export { formatDuration };
 
 export interface MorningReportBundle {
   markdown: string;
   json: Record<string, unknown>;
-}
-
-function formatDuration(startedAt: string, endedAt: string): string {
-  const diffMs = Math.max(0, new Date(endedAt).getTime() - new Date(startedAt).getTime());
-  const totalSeconds = Math.floor(diffMs / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  if (hours > 0) {
-    return `${hours}h ${minutes}m ${seconds}s`;
-  }
-  if (minutes > 0) {
-    return `${minutes}m ${seconds}s`;
-  }
-  return `${seconds}s`;
 }
 
 function formatDelta(before: number | undefined, after: number | undefined): string {
@@ -217,6 +206,7 @@ export function generateMorningReport(
     "",
     `> **Project:** \`${state.projectKey || "local"}\` | **Status:** \`${state.status.toUpperCase()}\` | **Duration:** ${duration} | **Model:** \`${state.model}\``,
     "",
+    ...renderShortVersion(state),
     "## Executive Summary",
     "",
     executiveBrief && executiveBrief.trim().length > 0 ? executiveBrief.trim() : defaultBrief,
@@ -225,7 +215,6 @@ export function generateMorningReport(
     `- **Honest Escalations:** ${escalated.length}`,
     `- **Still In-Progress (Paused/Drained):** ${inProgress.length}`,
     `- **Dry Run:** ${state.dryRun ? "Yes" : "No"}`,
-    "",
     ...(prs.length ? [
       `- **SonarQube checks for shift PRs:** ${passed} of ${prs.length} passed`,
       `- **Merge gate:** ${prs.filter(i => i.mergeGate === "ready").length} ready, ${prs.filter(i => i.mergeGate === "hold").length} on hold, ${prs.filter(i => (i.mergeGate ?? "draft") === "draft").length} still draft`
