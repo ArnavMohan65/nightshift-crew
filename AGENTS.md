@@ -70,7 +70,7 @@ Build **SonarShift**: an autonomous overnight **SonarQube & Security Remediation
 
 - **Main branch (`main` / `origin/main`):** Merged `refactor/streamline-shift` (`74caa5c`) and verified green CI + unmodified SonarCloud Quality Gate **`OK`** (**0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.1% overall / 88.9% new coverage**), followed by Tirion CLI-authored test expansion (`8900a9f`, session `sess_d030012ea7456b10`).
 - **Untracked local run (preserve, DO NOT blindly stage):** `runs/shift-2026-12-18T22-18-44Z/`. The V2, recovery and `zod-merge-gate-live` runs are committed and immutable, like V1.
-- **Latest local verification (Dec 22):** Passed **136 tests in 17 files**, **93.6% line coverage** (PRs #1–#6 combined), `typecheck`, `build`, `tirion secrets scan .` (51/51 tracked files, 0 findings), and `git diff --check`. Replaying the real V1 failed run through `describeWorkflowFailure` returned 2 attempts, tests passed and the rejected push.
+- **Latest local verification (Dec 22):** Passed **142 tests in 17 files**, about **94% line coverage**, `typecheck`, `build`, `tirion secrets scan .` (51/51 tracked files, 0 findings), and `git diff --check`. Replaying the real V1 failed run through `describeWorkflowFailure` returned 2 attempts, tests passed and the rejected push.
 - **Dec 22 changes:** failure-reporting fix (Tirion `sess_03f5efe299fc1da1`, refactor `sess_381e370275f55ce7`, small type cleanup by Claude Code), README disclosures, and the V2 and recovery run summaries and logs. `tirion-artifacts/` stays ignored.
 
 ### Key Development Milestones on `main`
