@@ -93,7 +93,13 @@ async function backlog(config: NightShiftConfig) {
   const git = new GitWorktreeManager(config.targetRepoPath, config.targetBaseBranch, config.stateDir);
   const { snapshot, openIssues } = await client.fetchScan(config.sonarProjectKey, config.targetBaseBranch);
   const scopedIssues = filterAllowedIssues(openIssues, config.issueKeys);
-  const branches = await git.existingBranches();
+  let branches: Set<string>;
+  try {
+    branches = await git.existingBranches();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "Could not list remote branches; no new work selected.";
+    return { ok: false, detail };
+  }
   const names = scopedIssues.map(issue => "nightshift/sonar-" + sanitizeBranchSegment(issue.key));
   const blocked = names.filter(name => branches.has(name));
   const count = names.length - blocked.length;
