@@ -21,6 +21,7 @@ SonarShift polls SonarQube Cloud, ranks findings, and dispatches **Sonar Tirion 
 | **Real-World Zod v4.6.7 Benchmark** | **8 of 9 (`88.9%`)** fixable `src/v4` bugs & smells confirmed **`CLOSED / FIXED`** on SonarCloud (incl. 3 CRITICAL bugs + 1 MAJOR ReDoS) · **2,104/2,104 tests passing** · 2 risky PRs honestly held | [`ArnavMohan65/zod-pilot`](https://github.com/ArnavMohan65/zod-pilot) · [Zod SonarCloud Gate `OK`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_zod-pilot) |
 | **6h 27m Unattended Shift (V1)** | **`6h 27m 28s`** across 25 cycles, opening 9 PRs. One further approved fix was lost to a rejected `git push`. Includes a scripted kill and restart at 3h 12m (0 duplicate PRs) | [Live Replay Dashboard](https://arnavmohan65.github.io/nightshift-crew/) · [Morning Report](./runs/shift-nightshift-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-6h/run.log) |
 | **6h Uninterrupted Shift (V2)** | **`6h 00m 01s`** in one process across 67 cycles. Every finding already had a PR, so it made no new fixes: it re-checked 10 open PRs, found 5 conflict pairs and rode out one failed refresh | [Morning Report](./runs/shift-nightshift-v2-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-v2-6h/run.log) |
+| **Merge Gate, Live** | On a real Zod bug, SonarShift opened a draft PR and marked it ready 51 seconds later, once SonarQube passed that commit. It did not merge it | [PR #9](https://github.com/ArnavMohan65/zod-pilot/pull/9) · [Run Log](./runs/zod-merge-gate-live/run.log) |
 | **Pull-the-Plug Crash Recovery** | Synchronous Omega `SqliteWorkflowRunStore` checkpointing (`durability: "sync"`) survives live `SIGKILL` without repeating completed Tirion work | [Live recovery log](./runs/recovery-20261219T112335Z/run.log) · [SIGKILL Integration Tests](./tests/workflow-and-crash-recovery.test.ts) |
 
 ---
@@ -200,7 +201,8 @@ Open the printed HTML file locally. The dashboard lives under the state director
 SonarShift opens every PR as a **draft**, which GitHub refuses to merge, and never merges anything itself.
 - **Ready:** the PR leaves draft only when SonarQube passes on that exact commit and no risky change is flagged. If a later check no longer passes, it goes back to draft.
 - **Hold:** changes to prices or fees, encryption, digests, endpoints or TLS verification keep the PR in draft. SonarShift comments with the reasons and lists it under "Held for a human decision" in the Morning Report. Only a person can release a hold.
-- **Evidence:** replaying the rules on the 10 PRs from the demo target held six (#1, #2, #4, #5, #8, #9) and cleared four (#3, #6, #7, #10), matching our human review. The gate was added on Dec 22, after the runs above, and has automated tests but has not yet handled a live PR.
+- **Evidence:** replaying the rules on the 10 PRs from the demo target held six (#1, #2, #4, #5, #8, #9) and cleared four (#3, #6, #7, #10), matching our human review. The gate was added on Dec 22, after the V1 and V2 runs.
+- **Live proof:** in a 6-minute supervised run limited to one unplanted Zod finding (`S2201`), [PR #9](https://github.com/ArnavMohan65/zod-pilot/pull/9) opened as a draft at `13:11:26Z`. SonarQube passed it, and the gate marked it ready at `13:12:17Z` ([log](./runs/zod-merge-gate-live/run.log)). The hold path has been replayed and tested, but not yet triggered on a live PR.
 - **Limits:** the rules are text heuristics (`src/guardrails/risk.ts`). They can miss a risky change or hold a safe one.
 
 ### Cloud checks and retry policy

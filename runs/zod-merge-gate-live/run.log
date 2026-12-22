@@ -1,0 +1,27 @@
+[2026-12-22T13:09:13.796Z] [INFO] [shift_start] Started overnight shift zod-merge-gate-live
+[2026-12-22T13:09:13.798Z] [INFO] [scan_sonar] Cycle 1: polling SonarQube backlog
+[2026-12-22T13:09:15.354Z] [INFO] [issue_selected] Selected MAJOR BUG (typescript:S2201) in src/v3/ZodError.ts (issue=AaKOYPEuJ7EgO8WEgFL1 thread=zod-merge-gate-live-issue-AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:09:22.281Z] [INFO] [prepare_branch] Prepared isolated worktree on branch nightshift/sonar-aakoypeuj7ego8wegfl1 (issue=AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:09:22.297Z] [INFO] [tirion_solver] Launching Tirion headless worker (attempt 1) (issue=AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:10:55.446Z] [INFO] [tirion_solver] Tirion exited with code 0 (issue=AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:11:14.108Z] [INFO] [verify_gate] Verification gate complete (tests=true, secrets=true, blastRadius=true) (issue=AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:11:20.632Z] [INFO] [verifier_decision] Verifier decided APPROVED (confidence=HIGH, attempt=1/2) (issue=AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:11:27.948Z] [INFO] [publish_pr] Opened PR https://github.com/ArnavMohan65/zod-pilot/pull/9 on branch nightshift/sonar-aakoypeuj7ego8wegfl1 (issue=AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:11:28.201Z] [INFO] [shift_sleep] Sleeping 45s before next cycle
+[2026-12-22T13:12:13.243Z] [INFO] [scan_sonar] Cycle 2: polling SonarQube backlog
+[2026-12-22T13:12:17.055Z] [INFO] [pr_analysis] SonarQube PR check: passed (issue=AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:12:18.741Z] [INFO] [merge_gate] Applied merge gate action ready for AaKOYPEuJ7EgO8WEgFL1 (issue=AaKOYPEuJ7EgO8WEgFL1)
+[2026-12-22T13:12:18.742Z] [INFO] [budget_reached] Reached maxPrsPerShift (1); monitoring SonarQube Quality Gate until shift ends.
+[2026-12-22T13:12:18.743Z] [INFO] [shift_sleep] Sleeping 45s before next cycle
+[2026-12-22T13:13:03.776Z] [INFO] [scan_sonar] Cycle 3: polling SonarQube backlog
+[2026-12-22T13:13:07.866Z] [INFO] [budget_reached] Reached maxPrsPerShift (1); monitoring SonarQube Quality Gate until shift ends.
+[2026-12-22T13:13:07.866Z] [INFO] [shift_sleep] Sleeping 45s before next cycle
+[2026-12-22T13:13:52.888Z] [INFO] [scan_sonar] Cycle 4: polling SonarQube backlog
+[2026-12-22T13:13:56.771Z] [INFO] [budget_reached] Reached maxPrsPerShift (1); monitoring SonarQube Quality Gate until shift ends.
+[2026-12-22T13:13:56.771Z] [INFO] [shift_sleep] Sleeping 45s before next cycle
+[2026-12-22T13:14:41.775Z] [INFO] [scan_sonar] Cycle 5: polling SonarQube backlog
+[2026-12-22T13:14:45.711Z] [INFO] [budget_reached] Reached maxPrsPerShift (1); monitoring SonarQube Quality Gate until shift ends.
+[2026-12-22T13:14:45.711Z] [INFO] [shift_sleep] Sleeping 45s before next cycle
+[2026-12-22T13:15:30.744Z] [INFO] [scan_sonar] Cycle 6: polling SonarQube backlog
+[2026-12-22T13:15:35.816Z] [INFO] [budget_reached] Reached maxPrsPerShift (1); monitoring SonarQube Quality Gate until shift ends.
+[2026-12-22T13:15:48.193Z] [INFO] [shift_end] Shift zod-merge-gate-live finished with status=completed

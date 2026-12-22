@@ -1,0 +1,181 @@
+{
+  "shiftId": "zod-merge-gate-live",
+  "projectKey": "ArnavMohan65_zod-pilot",
+  "status": "completed",
+  "startedAt": "2026-12-22T13:09:13.716Z",
+  "endedAt": "2026-12-22T13:15:39.753Z",
+  "duration": "6m 26s",
+  "executiveBrief": "During the overnight shift `zod-merge-gate-live`, 1 new PR ([PR #9](https://github.com/ArnavMohan65/zod-pilot/pull/9)) was opened for a MAJOR TypeScript bug (`typescript:S2201`) after successfully passing cloud checks. No existing PR reviews were processed during this shift, and no code has been merged or findings marked resolved yet. The SonarQube quality gate maintained an OK status across all 6 completed cycles, with overall metrics remaining unchanged at 4 bugs, 4 vulnerabilities, 197 code smells, and 15.1% duplicated line density. The run completed smoothly with zero crash recoveries, blocked issues, or manual escalations requiring urgent inspection.",
+  "counts": {
+    "reviewFailures": 0,
+    "reviewedPrs": 0,
+    "reviewedCloudPassed": 0,
+    "conflictPairs": 0,
+    "cloudPassed": 1,
+    "mergeReady": 1,
+    "mergeHeld": 0,
+    "scanFailures": 0,
+    "shipped": 1,
+    "escalated": 0,
+    "inProgress": 0,
+    "cyclesCompleted": 6,
+    "tirionInvocations": 1,
+    "testsRun": 1,
+    "crashRecoveries": 0
+  },
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-22T13:09:15.335Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 4,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 197,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 205
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-22T13:15:37.226Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 4,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 197,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 205
+  },
+  "shipped": [
+    {
+      "issueKey": "AaKOYPEuJ7EgO8WEgFL1",
+      "rule": "typescript:S2201",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "filePath": "src/v3/ZodError.ts",
+      "line": 227,
+      "message": "Consider using \"forEach\" instead of \"map\" as its return value is not being used here.",
+      "threadId": "zod-merge-gate-live-issue-AaKOYPEuJ7EgO8WEgFL1",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v3/ZodError.ts",
+        "src/v3/tests/error.test.ts"
+      ],
+      "diffAddedLines": 14,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Replaced unused Array.prototype.map call with forEach in ZodError.ts to fix SonarQube rule typescript:S2201 without changing public API contracts or behavior, and added supporting test coverage.",
+      "startedAt": "2026-12-22T13:09:15.354Z",
+      "updatedAt": "2026-12-22T13:11:27.994Z",
+      "lessonsRecalled": 0,
+      "analysis": {
+        "sha": "9218496ce16cd10b4c141022216a9e08b81a1907",
+        "checkedAt": "2026-12-22T13:15:37.228Z",
+        "status": "passed",
+        "source": "SonarCloud",
+        "details": "https://github.com/ArnavMohan65/zod-pilot/pull/9",
+        "findings": []
+      },
+      "branchName": "nightshift/sonar-aakoypeuj7ego8wegfl1",
+      "commitSha": "9218496ce16cd10b4c141022216a9e08b81a1907",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/9",
+      "riskFlags": [],
+      "mergeGate": "ready",
+      "completedAt": "2026-12-22T13:11:27.994Z"
+    }
+  ],
+  "escalated": [],
+  "crashRecoveries": []
+}
