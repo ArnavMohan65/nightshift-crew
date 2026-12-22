@@ -12,6 +12,7 @@ import { ShiftStore } from "./persistence/shift-store.js";
 import { exportDashboard } from "./reporting/dashboard.js";
 import { generateMorningReport, writeMorningReportFiles } from "./reporting/morning-report.js";
 import { preflight } from "./runner/preflight.js";
+import { runPlugTest } from "./runner/plug-test.js";
 import { reviewPrs } from "./runner/review.js";
 import { runNightShift } from "./runner/night-shift.js";
 import { runNightlySchedule } from "./scheduler/cron.js";
@@ -243,6 +244,7 @@ export function formatHelpText(): string {
       "  report <shiftId>          Regenerate MORNING_REPORT.md for a shift",
       "  review-prs [--local] [--test]  Inspect automated PRs in a disposable repository",
       "  preflight                 Test the configured base branch and check live shift prerequisites",
+      "  plug-test                 Run end-to-end crash recovery verification test (Linux/WSL only, never pushes)",
       "  doctor                    Verify Tirion, Vortex, Omega, GitHub, and SonarQube setup",
       "  diagram                   Export the live Omega workflow graph as Mermaid",
       "",
@@ -289,6 +291,11 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
         console.log(`[${check.ok ? "OK" : "FAIL"}] ${check.name}`, "detail" in check ? check.detail : "");
       }
       if (results.some(check => !check.ok)) process.exitCode = 1;
+      return;
+    }
+    case "plug-test": {
+      const ok = await runPlugTest({ config: loadConfig(overrides) });
+      if (!ok) process.exitCode = 1;
       return;
     }
     case "doctor":

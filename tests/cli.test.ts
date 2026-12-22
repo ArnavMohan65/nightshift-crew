@@ -85,6 +85,7 @@ describe("cli helpers and commands", () => {
     expect(help).toContain("SonarShift");
     expect(help).toContain("schedule");
     expect(help).toContain("resume");
+    expect(help).toContain("plug-test");
 
     const mermaid = runDiagram({ targetRepoPath: process.cwd() });
     expect(mermaid).toContain("flowchart TD");
