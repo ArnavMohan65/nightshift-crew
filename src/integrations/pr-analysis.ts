@@ -28,8 +28,10 @@ interface Check {
   conclusion: string;
 }
 
+const SONAR_SLUGS = new Set(["sonarcloud", "sonarqubecloud"]);
+
 function matches(check: Check, project: string, number: string, sha: string) {
-  if (check.head_sha !== sha || check.app?.slug !== "sonarcloud") return false;
+  if (check.head_sha !== sha || !check.app?.slug || !SONAR_SLUGS.has(check.app.slug)) return false;
   const url = URL.parse(check.details_url);
   return url?.origin === "https://sonarcloud.io" && url.searchParams.get("id") === project &&
     url.searchParams.get("pullRequest") === number;
