@@ -16,6 +16,7 @@ import {
 import type { NightShiftConfig } from "../config.js";
 import type { CrewAgents } from "../agents/crew-agents.js";
 import { evaluateBlastRadius } from "../guardrails/policy.js";
+import { assessRisk } from "../guardrails/risk.js";
 import type { GitWorkspacePort } from "../integrations/git-workspace.js";
 import type { TirionWorkerPort } from "../integrations/tirion-worker.js";
 import type { ShiftStore } from "../persistence/shift-store.js";
@@ -68,6 +69,7 @@ export interface RemediationWorkflowResult {
   summary: string;
   escalationReason?: string;
   branchDiscarded?: boolean;
+  riskFlags?: string[];
 }
 
 function stripCodeFence(text: string): string {
@@ -214,7 +216,9 @@ function buildPrBody(params: {
     `| **Tests Passed** | ${params.gate.testsPassed ? "PASS" : "FAIL"} |`,
     `| **Tirion Secret Scan** | ${params.gate.secretsClean ? "CLEAN" : "FLAGGED"} |`,
     `| **Vortex status** | ${params.gate.vortexReady ? "READY" : "UNAVAILABLE"} |`,
-    "| **SonarQube PR gate** | Check the latest commit before merging |",
+    params.gate.riskFlags && params.gate.riskFlags.length > 0
+      ? `| **Merge gate** | HOLD for human review: ${params.gate.riskFlags.join("; ")} |`
+      : "| **Merge gate** | Draft until SonarQube passes on this commit |",
     "",
     "### Finding",
     `> ${params.issue.message}`,
@@ -395,7 +399,8 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         blastRadiusViolations: blastRadius.violations,
         vortexReady: vortexStatus.ready,
         sonarCheckSummary: vortexStatus.detail,
-        diffSummary: patch.length <= 16000 && patch ? patch : diffStats.diffPreview
+        diffSummary: patch.length <= 16000 && patch ? patch : diffStats.diffPreview,
+        riskFlags: assessRisk(patch)
       };
 
       deps.store.log("INFO", "verify_gate", `Verification gate complete (tests=${gate.testsPassed}, secrets=${gate.secretsClean}, blastRadius=${gate.blastRadiusOk})`, {
@@ -543,7 +548,8 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         vortexUsed: gate.vortexReady,
         testsPassed: gate.testsPassed,
         secretsClean: gate.secretsClean,
-        summary: verdict.reasoning
+        summary: verdict.reasoning,
+        riskFlags: gate.riskFlags
       };
 
       deps.store.log(

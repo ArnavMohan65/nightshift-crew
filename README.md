@@ -17,7 +17,7 @@ SonarShift polls SonarQube Cloud, ranks findings, and dispatches **Sonar Tirion 
 
 | Category | Verified Result | Direct Evidence |
 |---|---|---|
-| **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.6% Coverage** · 66 Vitest tests (94.1% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
+| **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.6% Coverage** · 87 Vitest tests (94% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
 | **Real-World Zod v4.6.7 Benchmark** | **8 of 9 (`88.9%`)** fixable `src/v4` bugs & smells confirmed **`CLOSED / FIXED`** on SonarCloud (incl. 3 CRITICAL bugs + 1 MAJOR ReDoS) · **2,104/2,104 tests passing** · 2 risky PRs honestly held | [`ArnavMohan65/zod-pilot`](https://github.com/ArnavMohan65/zod-pilot) · [Zod SonarCloud Gate `OK`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_zod-pilot) |
 | **6h 27m Unattended Shift (V1)** | **`6h 27m 28s`** across 25 cycles, opening 9 PRs. One further approved fix was lost to a rejected `git push`. Includes a scripted kill and restart at 3h 12m (0 duplicate PRs) | [Live Replay Dashboard](https://arnavmohan65.github.io/nightshift-crew/) · [Morning Report](./runs/shift-nightshift-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-6h/run.log) |
 | **6h Uninterrupted Shift (V2)** | **`6h 00m 01s`** in one process across 67 cycles. Every finding already had a PR, so it made no new fixes: it re-checked 10 open PRs, found 5 conflict pairs and rode out one failed refresh | [Morning Report](./runs/shift-nightshift-v2-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-v2-6h/run.log) |
@@ -115,13 +115,13 @@ To prove SonarShift works on real production code beyond a demo app, we evaluate
 
 SonarShift completed an unattended **`6h 27m 28s`** overnight shift (**`shift-nightshift-6h`**, `2026-12-18T07:42:53Z` → `2026-12-18T14:10:22Z`) against [`ArnavMohan65/nightshift-demo-target`](https://github.com/ArnavMohan65/nightshift-demo-target):
 
-- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.6% Coverage** (unmodified Sonar way Quality Gate; 66 Vitest tests, 94.1% local line coverage, including [Tirion CLI-authored tests](./tests/tirion-cli-worker.test.ts) from session `sess_d030012ea7456b10`)
+- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.6% Coverage** (unmodified Sonar way Quality Gate; 87 Vitest tests, 94% local line coverage, including [Tirion CLI-authored tests](./tests/tirion-cli-worker.test.ts) from session `sess_d030012ea7456b10`)
 - **Morning Handover Report:** [`runs/shift-nightshift-6h/MORNING_REPORT.md`](./runs/shift-nightshift-6h/MORNING_REPORT.md)
 - **Full 6-Hour Timestamped Logs:** [`runs/shift-nightshift-6h/run.log`](./runs/shift-nightshift-6h/run.log) | [`runs/shift-nightshift-6h/run.jsonl`](./runs/shift-nightshift-6h/run.jsonl)
 - **Pull Requests Opened Autonomously:** **9 PRs that passed local checks** opened during the 6-hour shift ([PR #2](https://github.com/ArnavMohan65/nightshift-demo-target/pull/2) – [PR #10](https://github.com/ArnavMohan65/nightshift-demo-target/pull/10), plus [PR #1](https://github.com/ArnavMohan65/nightshift-demo-target/pull/1) from the initial smoke test), proposing fixes for CRITICAL/MAJOR vulnerabilities (`S5542`, `S4790`, `S2245`, `S5332`), bugs (`S3923`, `S1764`), and code smells (`S6679`), each with regression tests + `tirion secrets scan .` + blast-radius checks.
 - **Target outcome:** The target branch ended at `ERROR` with 3 bugs and 6 vulnerabilities. Open PRs are proposals and do not change the target branch metrics. After human review on Dec 22 we merged #3, #7 and #10, closed #5 (invented fee) and #6 (superseded by #7), and kept #1, #2, #4, #8 and #9 on hold.
 - **The V1 "escalation" was a failed push:** The verifier approved a fix for `S4790` in `src/crypto.js` on attempt 2, then `git push` was rejected because PR #1 already used that branch. The runner hid the error, so the archived report wrongly says one attempt and "branch discarded cleanly". The archived files are unchanged. Tirion has since fixed the reporting (`src/workflow/workflow-failure.ts`), so a failed step is now logged and reported with its real cause.
-- **A wrong fix the checks missed:** [PR #5](https://github.com/ArnavMohan65/nightshift-demo-target/pull/5) cleared an identical-branches warning by changing the enterprise fee from 2.9% to an invented 1.5%, with a test asserting the new number. Tests, the verifier and SonarQube all passed it. We closed it unmerged. It is why every PR needs a human reviewer.
+- **A wrong fix the checks missed:** [PR #5](https://github.com/ArnavMohan65/nightshift-demo-target/pull/5) cleared an identical-branches warning by changing the enterprise fee from 2.9% to an invented 1.5%, with a test asserting the new number. Tests, the verifier and SonarQube all passed it. We closed it unmerged, then built the [merge gate](#merge-gate) below, which holds this kind of change.
 - **Live recovery evidence:** In a separate run we killed the process with `SIGKILL` after Tirion finished and before verification. A new process resumed the same Omega thread and went straight to verification, with 1 Tirion call in total ([log](./runs/recovery-20261219T112335Z/run.log)).
 - **V1 restart evidence:** The [shift ledger](./runs/shift-nightshift-6h/state.json) records nine completed issues preserved at `10:55:21Z` and no active thread at restart. A separate [integration test](./tests/workflow-and-crash-recovery.test.ts) interrupts a workflow after the simulated Tirion step and checks that resume skips that step using real Omega SQLite checkpoints.
 - **Live Self-Healing & Cross-Shift Memory:** Exercised Omega’s `workflowLoopEdge` retry loop (PR #6 passed on attempt 2 after Verifier feedback) and `FileMemoryStore` cross-shift lesson recall across 7 cycles.
@@ -180,13 +180,13 @@ Open the printed HTML file locally. The dashboard lives under the state director
 | `npm run nightshift -- status <shiftId>` | Prints safe non-sensitive durable shift summary |
 | `npm run nightshift -- report <shiftId>` | Regenerates `runs/<shiftId>/MORNING_REPORT.md` |
 | `npm run diagram` | Exports the live Omega `workflowToMermaid` diagram |
-| `npm run test:coverage` | Runs all 66 unit, integration, retry-loop, escalation, cron, memory, and `SIGKILL` recovery tests |
+| `npm run test:coverage` | Runs all 87 unit, integration, retry-loop, escalation, cron, memory, and `SIGKILL` recovery tests |
 
 ---
 
 ## How We Built It & AI Tools Used
 
-- **Sonar Tirion** is the only agent that writes fixes at runtime, for every PR above. We also used it on this repository and the benchmark: `sess_d030012ea7456b10` (worker tests), `sess_03f5efe299fc1da1` and `sess_381e370275f55ce7` (failure reporting), and `sess_769f140bfcbea177` (Zod regression fix).
+- **Sonar Tirion** is the only agent that writes fixes at runtime, for every PR above. We also used it on this repository and the benchmark: `sess_d030012ea7456b10` (worker tests), `sess_03f5efe299fc1da1` and `sess_381e370275f55ce7` (failure reporting), `sess_7764a061fe4a94a7` (merge gate), and `sess_769f140bfcbea177` (Zod regression fix).
 - **Other AI tools:** Codex, Claude Code and Gemini/Antigravity were used for code, tests, review and documentation.
 - **Runtime model:** Gemini 3.5 Flash powers the Omega agents and Tirion.
 
@@ -195,6 +195,13 @@ Open the printed HTML file locally. The dashboard lives under the state director
 ## Safety, Verification & Operational Controls
 
 **What verification means here** — Local checks cover tests (executed in a secret-stripped minimal environment with temporary `HOME`), secret scanning, and patch scope. SonarShift stages new files before scanning and gives the verifier a screened patch of up to 16,000 characters. The configured model receives this source code and Omega checkpoints may retain it locally. The verifier must explicitly approve. Changes to the staged Git tree invalidate approval, and only the reviewed commit is pushed. Vortex readiness is diagnostic. SonarShift checks the SonarCloud GitHub App result on each PR it opens during the shift. It never merges. A passing PR check covers new code and does not prove that a pre-existing finding was resolved. Review the original finding and require the SonarQube check in repository rules before merging.
+
+### Merge gate
+SonarShift opens every PR as a **draft**, which GitHub refuses to merge, and never merges anything itself.
+- **Ready:** the PR leaves draft only when SonarQube passes on that exact commit and no risky change is flagged. If a later check no longer passes, it goes back to draft.
+- **Hold:** changes to prices or fees, encryption, digests, endpoints or TLS verification keep the PR in draft. SonarShift comments with the reasons and lists it under "Held for a human decision" in the Morning Report. Only a person can release a hold.
+- **Evidence:** replaying the rules on the 10 PRs from the demo target held six (#1, #2, #4, #5, #8, #9) and cleared four (#3, #6, #7, #10), matching our human review. The gate was added on Dec 22, after the runs above, and has automated tests but has not yet handled a live PR.
+- **Limits:** the rules are text heuristics (`src/guardrails/risk.ts`). They can miss a risky change or hold a safe one.
 
 ### Cloud checks and retry policy
 - Each successful poll and the final check inspect this shift's PRs with `gh api`. The GitHub account needs read access to pull requests and checks. The integration checks the `sonarcloud` app and a SonarCloud EU details URL with matching project and PR parameters. When GitHub returns no matching check, SonarShift queries `/api/project_pull_requests/list` once per poll. A definitive gate must match the PR number, URL, base, head branch and full commit SHA. GitHub must still report that same open PR head after verification. Only an active matching check is pending. Missing, stale or ambiguous evidence remains unverified.

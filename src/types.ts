@@ -95,7 +95,8 @@ export const VerificationGateSchema = z.object({
   blastRadiusViolations: z.array(z.string()),
   vortexReady: z.boolean(),
   sonarCheckSummary: z.string(),
-  diffSummary: z.string()
+  diffSummary: z.string(),
+  riskFlags: z.array(z.string()).optional()
 });
 export type VerificationGateResult = z.infer<typeof VerificationGateSchema>;
 
@@ -133,6 +134,8 @@ export interface IssueExecutionRecord {
   prUrl?: string;
   analysis?: import("./integrations/pr-analysis.js").PrAnalysis;
   commitSha?: string;
+  riskFlags?: string[];
+  mergeGate?: "draft" | "ready" | "hold";
   changedFiles: string[];
   diffAddedLines: number;
   diffDeletedLines: number;

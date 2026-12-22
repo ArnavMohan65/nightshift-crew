@@ -8,6 +8,7 @@ import type { NightShiftConfig } from "../config.js";
 import { buildMinimalTestEnv } from "../integrations/git-workspace.js";
 import { createInspector } from "../integrations/pr-analysis.js";
 import { SonarQubeClient } from "../integrations/sonarqube.js";
+import { assessRisk } from "../guardrails/risk.js";
 import { listOpenPrs } from "./preflight.js";
 
 const run = promisify(execFile);
@@ -67,20 +68,10 @@ async function testSnapshot(repo: string, commit: string, command: string) {
   }
 }
 
-function reviewFlags(diff: string) {
-  const changed = diff.split("\n").filter(line => line.startsWith("+") || line.startsWith("-")).join("\n");
-  const flags = [];
-  if (/fee|price|\brate\b|commission/i.test(changed) || /\b0\.\d+/.test(changed)) flags.push("confirm pricing rules");
-  if (/createCipheriv|createDecipheriv/.test(changed)) flags.push("review encryption format and compatibility");
-  if (changed.includes("createHash(")) flags.push("check digest compatibility");
-  if (changed.includes("https://") && diff.split("\n").some(line => !line.startsWith("-") && line.includes("rejectUnauthorized: false"))) flags.push("TLS verification disabled");
-  return flags;
-}
-
 async function assess(repo: string, base: string, head: Head, command?: string) {
   const range = base + "..." + head.sha;
   const files = (await git(repo, "diff", "--name-only", "--no-renames", range)).split("\n").filter(Boolean);
-  const flags = reviewFlags(await git(repo, "diff", "--no-ext-diff", "--no-textconv", "-U12", range, "--", "src"));
+  const flags = assessRisk(await git(repo, "diff", "--no-ext-diff", "--no-textconv", "-U12", range, "--", "src"));
   const { tree, paths } = await mergeTree(repo, base, head.sha);
   if (paths.length) flags.push("Base conflict in " + paths.join(", "));
   const commit = tree ? await git(repo, "commit-tree", tree, "-p", base, "-m", head.sha) : undefined;

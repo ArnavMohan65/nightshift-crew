@@ -252,6 +252,7 @@ export class GitWorktreeManager implements GitWorkspacePort {
 
     const existingPr = await this.findExistingPrUrl(params.worktreeDir, params.branchName);
     if (existingPr) {
+      await execFileAsync("gh", ["pr", "ready", existingPr, "--undo"], { cwd: params.worktreeDir });
       return {
         branchName: params.branchName,
         commitSha,
@@ -265,6 +266,7 @@ export class GitWorktreeManager implements GitWorkspacePort {
       [
         "pr",
         "create",
+        "--draft",
         "--base",
         this.baseBranch,
         "--head",

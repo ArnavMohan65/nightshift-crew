@@ -87,6 +87,7 @@ function renderShippedSection(shipped: readonly IssueExecutionRecord[]): string[
       item.testsPassed ? "tests:PASS" : "tests:FAIL",
       item.secretsClean ? "secrets:CLEAN" : "secrets:FLAG",
       item.prUrl ? "cloud:" + (item.analysis?.status ?? "unverified") : "local only",
+      ...(item.prUrl ? ["merge:" + (item.mergeGate ?? "unverified")] : []),
       "attempts:" + item.attempts,
       "lessons:" + (item.lessonsRecalled ?? 0),
       item.vortexUsed ? "vortex:ready" : "vortex:unavailable"
@@ -110,6 +111,27 @@ export function describeSafetyAction(item: IssueExecutionRecord): string {
     return `Branch \`${item.branchName}\` and its worktree kept for inspection; \`main\` untouched.`;
   }
   return "Worktree state unknown; inspect before retrying; `main` untouched.";
+}
+
+function checklistAction(item: IssueExecutionRecord): string {
+  if (item.mergeGate === "hold") return "Decide";
+  if (item.status === "in_progress") return "Resume";
+  if (item.status === "escalated") return "Triage";
+  if (item.prUrl && item.analysis?.status !== "passed") return "Hold and verify";
+  return "Review";
+}
+
+function renderHeldSection(held: readonly IssueExecutionRecord[]): string[] {
+  if (held.length === 0) {
+    return [];
+  }
+  const lines = ["## Held for a human decision", ""];
+  for (const item of held) {
+    const reasons = item.riskFlags?.length ? item.riskFlags.join("; ") : "Flagged for human review";
+    lines.push(`- [${item.issueKey}](${item.prUrl}) — ${reasons}`);
+  }
+  lines.push("");
+  return lines;
 }
 
 function renderEscalationsSection(escalated: readonly IssueExecutionRecord[]): string[] {
@@ -169,9 +191,9 @@ export function generateMorningReport(
   const reviewedPassed = state.review?.rows.filter(row => row.gate === "passed").length ?? 0;
   const passed = prs.filter(item => item.analysis?.status === "passed").length;
   const actions = [
-    ...allRecords.filter(item => item.status === "escalated" || item.status === "in_progress"),
-    ...prs.filter(item => item.status === "pr_opened" && item.analysis?.status !== "passed"),
-    ...allRecords.filter(item => item.status === "verified_local" || (item.status === "pr_opened" && item.analysis?.status === "passed"))
+    ...allRecords.filter(item => item.status === "escalated" || item.status === "in_progress" || item.mergeGate === "hold"),
+    ...prs.filter(item => item.status === "pr_opened" && item.mergeGate !== "hold" && item.analysis?.status !== "passed"),
+    ...allRecords.filter(item => item.mergeGate !== "hold" && item.status !== "escalated" && item.status !== "in_progress" && (item.status === "verified_local" || (item.status === "pr_opened" && item.analysis?.status === "passed")))
   ];
   const shipped = allRecords.filter(
     (record) => record.status === "pr_opened" || record.status === "verified_local"
@@ -204,7 +226,10 @@ export function generateMorningReport(
     `- **Still In-Progress (Paused/Drained):** ${inProgress.length}`,
     `- **Dry Run:** ${state.dryRun ? "Yes" : "No"}`,
     "",
-    ...(prs.length ? [`- **SonarQube checks for shift PRs:** ${passed} of ${prs.length} passed`] : []),
+    ...(prs.length ? [
+      `- **SonarQube checks for shift PRs:** ${passed} of ${prs.length} passed`,
+      `- **Merge gate:** ${prs.filter(i => i.mergeGate === "ready").length} ready, ${prs.filter(i => i.mergeGate === "hold").length} on hold, ${prs.filter(i => (i.mergeGate ?? "draft") === "draft").length} still draft`
+    ] : []),
     ...(state.review?.rows.length ? [
       `- **SonarQube checks for reviewed PRs:** ${reviewedPassed} of ${state.review.rows.length} passed${state.reviewUnavailable ? " (stale)" : ""}`
     ] : []),
@@ -221,6 +246,7 @@ export function generateMorningReport(
     "Confirm the current PR head and original finding before merging. A passing gate alone does not establish resolution.",
     "",
     ...renderShippedSection(shipped),
+    ...renderHeldSection(prs.filter(item => item.mergeGate === "hold")),
     ...renderEscalationsSection(escalated),
     ...(state.reviewUnavailable ? ["**PR review unavailable. Any previous results below are stale.**", ""] : []),
     ...(state.review ? [
@@ -235,9 +261,7 @@ export function generateMorningReport(
     "## 2-Minute Human Morning Review Checklist",
     "",
     ...actions.map((item, index) => {
-      const action = item.status === "in_progress" ? "Resume" : item.status === "escalated" ? "Triage" :
-        item.prUrl && item.analysis?.status !== "passed" ? "Hold and verify" : "Review";
-      return `${index + 1}. [ ] ${action} ${item.severity} \`${item.issueKey}\` · ${item.filePath} · ${item.prUrl ?? item.rule}`;
+      return `${index + 1}. [ ] ${checklistAction(item)} ${item.severity} \`${item.issueKey}\` · ${item.filePath} · ${item.prUrl ?? item.rule}`;
     }),
     ...(state.review?.rows.length ? [
       "- [ ] Inspect held PRs, risk flags and conflicts in the maintenance review before merging."
@@ -265,6 +289,8 @@ export function generateMorningReport(
       reviewedCloudPassed: reviewedPassed,
       conflictPairs: state.review?.details.length ?? 0,
       cloudPassed: passed,
+      mergeReady: prs.filter(i => i.mergeGate === "ready").length,
+      mergeHeld: prs.filter(i => i.mergeGate === "hold").length,
       scanFailures: state.scanFailures ?? 0,
       shipped: shipped.length,
       escalated: escalated.length,

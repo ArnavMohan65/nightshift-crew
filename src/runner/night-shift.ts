@@ -22,6 +22,11 @@ import { generateShiftId, ShiftStore } from "../persistence/shift-store.js";
 import { generateMorningReport, writeMorningReportFiles } from "../reporting/morning-report.js";
 import type { IssueExecutionRecord, ShiftState, SonarIssue } from "../types.js";
 import {
+  applyMergeGate,
+  createGitHubMergeGate,
+  type MergeGatePort
+} from "../integrations/merge-gate.js";
+import {
   buildWorkflowRunPayload,
   createRemediationWorkflow,
   extractWorkflowOutcome
@@ -38,6 +43,7 @@ export interface NightShiftRunOptions {
   sonarClient?: SonarQubePort;
   gitManager?: GitWorkspacePort;
   tirionWorker?: TirionWorkerPort;
+  mergeGate?: MergeGatePort;
   sleepFn?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
@@ -235,6 +241,8 @@ async function executeSingleIssue(params: {
     branchDiscarded: outcome.branchDiscarded,
     commitSha: outcome.commitSha ?? record.commitSha,
     prUrl: outcome.prUrl ?? record.prUrl,
+    riskFlags: outcome.riskFlags ?? record.riskFlags,
+    mergeGate: outcome.prUrl ? "draft" : record.mergeGate,
     changedFiles: outcome.changedFiles,
     diffAddedLines: outcome.diffAddedLines,
     diffDeletedLines: outcome.diffDeletedLines,
@@ -344,8 +352,18 @@ export async function runNightShift(
       organization: config.sonarOrganization || undefined
     });
 
-  const checkPullRequests = () => refreshChecks(state, store,
-    options.inspectPr ?? createInspector(sonar, state.projectKey), sonar.prFindings?.bind(sonar));
+  const checkPullRequests = async () => {
+    await refreshChecks(
+      state,
+      store,
+      options.inspectPr ?? createInspector(sonar, state.projectKey),
+      sonar.prFindings?.bind(sonar)
+    );
+    if (config.createPullRequests && !config.dryRun) {
+      const gatePort = options.mergeGate ?? createGitHubMergeGate();
+      await applyMergeGate(state, store, gatePort);
+    }
+  };
   const provider = buildModelProvider(config, options.modelProvider);
   const agents = createCrewAgents(provider.id);
   const runStore = await SqliteWorkflowRunStore.open(store.sqlitePath);

@@ -9,6 +9,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { loadConfig } from "../src/config.js";
 import type { TirionWorkerPort } from "../src/integrations/tirion-worker.js";
+import type { MergeGatePort } from "../src/integrations/merge-gate.js";
 import { runNightShift } from "../src/runner/night-shift.js";
 import type { SonarIssue } from "../src/types.js";
 
@@ -423,6 +424,138 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     const reportText = fs.readFileSync(result.morningReportPath, "utf8");
     expect(reportText).not.toContain("discarded");
   });
+
+  it("enforces safe-to-merge gate on PRs: harmless patch is marked ready once over 3 cycles; risky pricing patch is held once and never marked ready", async () => {
+    const repo = await createTempGitRepo();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shift-gate-test-"));
+    tmpDirs.push(dir);
+
+    const issueSafe: SonarIssue = {
+      key: "SAFE-1",
+      severity: "MAJOR",
+      rule: "js:S1",
+      type: "BUG",
+      component: "demo:src/hash.mjs",
+      filePath: "src/hash.mjs",
+      tags: [],
+      message: "Fix hash",
+      status: "OPEN"
+    };
+
+    const issuePrice: SonarIssue = {
+      key: "PRICE-1",
+      severity: "CRITICAL",
+      rule: "js:S2",
+      type: "BUG",
+      component: "demo:src/price.mjs",
+      filePath: "src/price.mjs",
+      tags: [],
+      message: "Fix pricing",
+      status: "OPEN"
+    };
+
+    const configSafe = loadConfig({
+      targetRepoPath: repo,
+      sonarProjectKey: "demo-target",
+      stateDir: path.join(dir, "safe-state"),
+      runsDir: path.join(dir, "safe-runs"),
+      maxPrsPerShift: 1,
+      createPullRequests: true
+    });
+    const gitSafe = new GitWorktreeManager(repo, "main", path.join(dir, "safe-state"));
+    const publishSafe = gitSafe.commitAndOpenPr.bind(gitSafe);
+    gitSafe.commitAndOpenPr = async (params) => ({
+      ...(await publishSafe({ ...params, createPr: false })),
+      prUrl: "https://github.com/acme/demo/pull/10"
+    });
+
+    const readyCallsSafe: string[] = [];
+    const holdCallsSafe: string[] = [];
+    const fakeGateSafe: MergeGatePort = {
+      markReady: async (url) => { readyCallsSafe.push(url); },
+      markDraft: async () => {},
+      hold: async (url) => { holdCallsSafe.push(url); }
+    };
+
+    const resultSafe = await runNightShift(configSafe, {
+      shiftId: "safe-test",
+      maxCycles: 3,
+      gitManager: gitSafe,
+      mergeGate: fakeGateSafe,
+      sleepFn: async () => undefined,
+      modelProvider: createDeterministicProvider(),
+      sonarClient: createFakeSonar([issueSafe]),
+      inspectPr: async (record) => ({ status: "passed", sha: record.commitSha!, checkedAt: "now" }),
+      tirionWorker: {
+        checkVortexStatus: async () => ({ ready: false, detail: "offline" }),
+        scanSecrets: async () => ({ clean: true, output: "clean" }),
+        remediateIssue: async ({ worktreeDir }) => {
+          fs.writeFileSync(path.join(worktreeDir, "src/hash.mjs"), "export const ALGO = 'sha256';\n");
+          return { exitCode: 0, timedOut: false, durationMs: 1, summary: "fix hash", vortexEnabled: false, changedFiles: ["src/hash.mjs"], diffAddedLines: 1, diffDeletedLines: 1, stderrSnippet: "" };
+        }
+      }
+    });
+
+    expect(readyCallsSafe).toHaveLength(1);
+    expect(readyCallsSafe[0]).toBe("https://github.com/acme/demo/pull/10");
+    expect(holdCallsSafe).toHaveLength(0);
+    expect(resultSafe.state.issues["SAFE-1"]?.mergeGate).toBe("ready");
+
+    fs.writeFileSync(path.join(repo, "src/price.mjs"), "export const fee = 0.029;\n");
+    await commitFixture(repo);
+
+    const configPrice = loadConfig({
+      targetRepoPath: repo,
+      sonarProjectKey: "demo-target",
+      stateDir: path.join(dir, "price-state"),
+      runsDir: path.join(dir, "price-runs"),
+      maxPrsPerShift: 1,
+      createPullRequests: true
+    });
+    const gitPrice = new GitWorktreeManager(repo, "main", path.join(dir, "price-state"));
+    const publishPrice = gitPrice.commitAndOpenPr.bind(gitPrice);
+    gitPrice.commitAndOpenPr = async (params) => ({
+      ...(await publishPrice({ ...params, createPr: false })),
+      prUrl: "https://github.com/acme/demo/pull/11"
+    });
+
+    const readyCallsPrice: string[] = [];
+    const holdCallsPrice: string[] = [];
+    const fakeGatePrice: MergeGatePort = {
+      markReady: async (url) => { readyCallsPrice.push(url); },
+      markDraft: async () => {},
+      hold: async (url, reasons) => { holdCallsPrice.push(url + ":" + reasons.join(",")); }
+    };
+
+    const resultPrice = await runNightShift(configPrice, {
+      shiftId: "price-test",
+      maxCycles: 3,
+      gitManager: gitPrice,
+      mergeGate: fakeGatePrice,
+      sleepFn: async () => undefined,
+      modelProvider: createDeterministicProvider(),
+      sonarClient: createFakeSonar([issuePrice]),
+      inspectPr: async (record) => ({ status: "passed", sha: record.commitSha!, checkedAt: "now" }),
+      tirionWorker: {
+        checkVortexStatus: async () => ({ ready: false, detail: "offline" }),
+        scanSecrets: async () => ({ clean: true, output: "clean" }),
+        remediateIssue: async ({ worktreeDir }) => {
+          fs.writeFileSync(path.join(worktreeDir, "src/price.mjs"), "export const fee = 0.015;\n");
+          return { exitCode: 0, timedOut: false, durationMs: 1, summary: "lower fee", vortexEnabled: false, changedFiles: ["src/price.mjs"], diffAddedLines: 1, diffDeletedLines: 1, stderrSnippet: "" };
+        }
+      }
+    });
+
+    expect(holdCallsPrice).toHaveLength(1);
+    expect(holdCallsPrice[0]).toContain("https://github.com/acme/demo/pull/11");
+    expect(holdCallsPrice[0]).toContain("confirm pricing rules");
+    expect(readyCallsPrice).toHaveLength(0);
+    expect(resultPrice.state.issues["PRICE-1"]?.mergeGate).toBe("hold");
+
+    const reportText = fs.readFileSync(resultPrice.morningReportPath, "utf8");
+    expect(reportText).toContain("Held for a human decision");
+    expect(reportText).toContain("confirm pricing rules");
+  }, 25000);
 });
 
 it.each(["interrupt", ...(process.platform === "linux" ? ["pause"] : [])])(
