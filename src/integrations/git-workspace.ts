@@ -131,8 +131,47 @@ export class GitWorktreeManager implements GitWorkspacePort {
   }
 
   async existingBranches(): Promise<Set<string>> {
-    const names = await execGit(["for-each-ref", "--format=%(refname:short)", "refs/heads/nightshift", "refs/remotes/origin/nightshift"], this.repoPath);
-    return new Set(names.split("\n").map(name => name.replace(/^origin\//, "")));
+    const rawLocal = await execGit(
+      ["for-each-ref", "--format=%(refname:short)", "refs/heads/nightshift", "refs/remotes/origin/nightshift"],
+      this.repoPath
+    );
+    const branches = new Set(
+      rawLocal.split("\n").map(name => name.replace(/^origin\//, "")).filter(name => name.length > 0)
+    );
+
+    const remotesRaw = await execGit(["remote"], this.repoPath);
+    if (!remotesRaw.split("\n").map(r => r.trim()).includes("origin")) {
+      return branches;
+    }
+
+    const remoteBranches = await this.liveRemoteBranches();
+    for (const name of remoteBranches) {
+      branches.add(name);
+    }
+    return branches;
+  }
+
+  private async liveRemoteBranches(): Promise<string[]> {
+    try {
+      const { stdout } = await execFileAsync(
+        "git",
+        ["ls-remote", "--heads", "origin", "refs/heads/nightshift/*"],
+        { cwd: this.repoPath, timeout: 15000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }
+      );
+      const branches: string[] = [];
+      for (const line of stdout.split("\n")) {
+        const ref = line.trim().split("\t")[1];
+        if (ref) {
+          const name = ref.replace(/^refs\/heads\//, "");
+          if (name.length > 0) {
+            branches.push(name);
+          }
+        }
+      }
+      return branches;
+    } catch {
+      throw new Error("Could not list remote branches; no new work selected.");
+    }
   }
 
   async canRetry(branch: string, sha: string): Promise<boolean> {

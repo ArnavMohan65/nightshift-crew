@@ -300,6 +300,29 @@ async function reviewIdle(config: NightShiftConfig, state: ShiftState, store: Sh
   store.saveState(state);
 }
 
+async function selectEligibleIssue(
+  ranked: SonarIssue[],
+  git: GitWorkspacePort,
+  state: ShiftState,
+  store: ShiftStore
+): Promise<{ nextIssue?: SonarIssue; branchCheckFailed?: boolean }> {
+  if (ranked.length === 0) {
+    return {};
+  }
+  let branches: Set<string>;
+  try {
+    branches = await git.existingBranches();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not list remote branches; no new work selected.";
+    store.log("WARN", "branch_check_failed", message);
+    return { branchCheckFailed: true };
+  }
+  const touched = new Set(Object.values(state.issues).flatMap(item => item.changedFiles));
+  const nextIssue = ranked.find(issue => !touched.has(issue.filePath) &&
+    !branches.has("nightshift/sonar-" + sanitizeBranchSegment(issue.key)));
+  return { nextIssue };
+}
+
 export async function runNightShift(
   config: NightShiftConfig,
   options: NightShiftRunOptions = {}
@@ -493,28 +516,27 @@ export async function runNightShift(
         await reviewIdle(config, state, store, options.signal);
       } else {
         const ranked = rankIssuesForRemediation(openIssues, completedKeys, config.issueKeys);
-        const branches = ranked.length ? await git.existingBranches() : new Set<string>();
-        const touched = new Set(Object.values(state.issues).flatMap(item => item.changedFiles));
-        const nextIssue = ranked.find(issue => !touched.has(issue.filePath) &&
-          !branches.has("nightshift/sonar-" + sanitizeBranchSegment(issue.key)));
+        const { nextIssue, branchCheckFailed } = await selectEligibleIssue(ranked, git, state, store);
 
-        if (!nextIssue) {
-          store.log("INFO", "backlog_clear", "No eligible issues in the retrieved results.", {
-            qualityGate: snapshot.qualityGateStatus,
-            deferred: ranked.length, completedCount: completedKeys.size
-          });
-          await reviewIdle(config, state, store, options.signal);
-        } else {
-          const threadId = `${shiftId}-issue-${nextIssue.key}`;
-          store.log(
-            "INFO",
-            "issue_selected",
-            `Selected ${nextIssue.severity} ${nextIssue.type} (${nextIssue.rule}) in ${nextIssue.filePath}`,
-            { remainingQueue: ranked.length },
-            { issueKey: nextIssue.key, threadId }
-          );
+        if (!branchCheckFailed) {
+          if (!nextIssue) {
+            store.log("INFO", "backlog_clear", "No eligible issues in the retrieved results.", {
+              qualityGate: snapshot.qualityGateStatus,
+              deferred: ranked.length, completedCount: completedKeys.size
+            });
+            await reviewIdle(config, state, store, options.signal);
+          } else {
+            const threadId = `${shiftId}-issue-${nextIssue.key}`;
+            store.log(
+              "INFO",
+              "issue_selected",
+              `Selected ${nextIssue.severity} ${nextIssue.type} (${nextIssue.rule}) in ${nextIssue.filePath}`,
+              { remainingQueue: ranked.length },
+              { issueKey: nextIssue.key, threadId }
+            );
 
-          await executeSingleIssue({ ...issueContext, issue: nextIssue, threadId });
+            await executeSingleIssue({ ...issueContext, issue: nextIssue, threadId });
+          }
         }
       }
 

@@ -556,6 +556,87 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     expect(reportText).toContain("Held for a human decision");
     expect(reportText).toContain("confirm pricing rules");
   }, 25000);
+
+  it("handles existingBranches rejection on cycle 1 and completes issue on cycle 2", async () => {
+    const repoDir = await createTempGitRepo();
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-branch-retry-"));
+    tmpDirs.push(workspace);
+
+    const issue: SonarIssue = {
+      key: "SEC-BRANCH-1",
+      rule: "javascript:S4790",
+      severity: "CRITICAL",
+      type: "VULNERABILITY",
+      component: "demo-target:src/hash.mjs",
+      filePath: "src/hash.mjs",
+      line: 1,
+      message: "Weak hash MD5.",
+      tags: ["cwe"],
+      status: "OPEN"
+    };
+
+    const config = loadConfig({
+      targetRepoPath: repoDir,
+      sonarProjectKey: "demo-target",
+      runsDir: path.join(workspace, "runs"),
+      stateDir: path.join(workspace, "state"),
+      durationMinutes: 5,
+      pollIntervalSeconds: 1,
+      createPullRequests: false
+    });
+
+    const realGit = new GitWorktreeManager(repoDir, "main", path.join(workspace, "state"));
+    let existingBranchesCalls = 0;
+    const mockGit = new Proxy(realGit, {
+      get(target, prop, receiver) {
+        if (prop === "existingBranches") {
+          return async () => {
+            existingBranchesCalls += 1;
+            if (existingBranchesCalls === 1) {
+              throw new Error("Could not list remote branches; no new work selected.");
+            }
+            return target.existingBranches();
+          };
+        }
+        return Reflect.get(target, prop, receiver);
+      }
+    });
+
+    const fakeTirion: TirionWorkerPort = {
+      checkVortexStatus: async () => ({ ready: true, detail: "vortex connected" }),
+      scanSecrets: async () => ({ clean: true, output: "No secrets found." }),
+      remediateIssue: async ({ worktreeDir }) => {
+        fs.writeFileSync(path.join(worktreeDir, "src/hash.mjs"), "export const ALGO = 'sha256';\n");
+        return {
+          exitCode: 0,
+          timedOut: false,
+          durationMs: 15,
+          summary: "Fixed hash.mjs",
+          vortexEnabled: true,
+          changedFiles: ["src/hash.mjs"],
+          diffAddedLines: 1,
+          diffDeletedLines: 1,
+          stderrSnippet: ""
+        };
+      }
+    };
+
+    const result = await runNightShift(config, {
+      shiftId: "shift-branch-check-retry",
+      maxCycles: 2,
+      gitManager: mockGit,
+      modelProvider: createDeterministicProvider(),
+      sonarClient: createFakeSonar([issue]),
+      tirionWorker: fakeTirion,
+      sleepFn: async () => undefined
+    });
+
+    expect(existingBranchesCalls).toBe(2);
+    expect(result.state.issues["SEC-BRANCH-1"]?.status).toBe("verified_local");
+    expect(result.state.cyclesCompleted).toBe(2);
+    const logContent = fs.readFileSync(result.readableLogPath, "utf8");
+    expect(logContent).toContain("branch_check_failed");
+  }, 15000);
 });
 
 it.each(["interrupt", ...(process.platform === "linux" ? ["pause"] : [])])(
