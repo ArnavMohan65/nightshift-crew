@@ -32,6 +32,7 @@ import {
   extractWorkflowOutcome
 } from "../workflow/remediation-workflow.js";
 import { describeWorkflowFailure } from "../workflow/workflow-failure.js";
+import { createGitHubDecisions, learnFromDecisions, type DecisionPort } from "./human-decisions.js";
 
 export interface NightShiftRunOptions {
   shiftId?: string;
@@ -44,6 +45,7 @@ export interface NightShiftRunOptions {
   gitManager?: GitWorkspacePort;
   tirionWorker?: TirionWorkerPort;
   mergeGate?: MergeGatePort;
+  decisions?: DecisionPort;
   sleepFn?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
@@ -400,6 +402,10 @@ export async function runNightShift(
     agents: [agents.triagePlanner, agents.securityVerifier, agents.morningReporter]
   });
   const memory = new RemediationMemory(config.stateDir, state.projectKey);
+  if (config.createPullRequests && !config.dryRun) {
+    const decisionsPort = options.decisions ?? createGitHubDecisions(config.targetRepoPath);
+    await learnFromDecisions(decisionsPort, memory, store);
+  }
 
   let pausePending = options.pauseBeforeVerify && !recovered;
   const workflow = createRemediationWorkflow({
