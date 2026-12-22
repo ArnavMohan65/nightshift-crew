@@ -17,7 +17,7 @@ SonarShift polls SonarQube Cloud, ranks findings, and dispatches **Sonar Tirion 
 
 | Category | Verified Result | Direct Evidence |
 |---|---|---|
-| **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.9% Coverage** · 136 Vitest tests (93.6% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
+| **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.5% Coverage** · 142 Vitest tests (94% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
 | **Real-World Zod v4.6.7 Benchmark** | **8 of 9 (`88.9%`)** fixable `src/v4` bugs & smells confirmed **`CLOSED / FIXED`** on SonarCloud (incl. 3 CRITICAL bugs + 1 MAJOR ReDoS) · **2,104/2,104 tests passing** · 2 risky PRs honestly held | [`ArnavMohan65/zod-pilot`](https://github.com/ArnavMohan65/zod-pilot) · [Zod SonarCloud Gate `OK`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_zod-pilot) |
 | **6h 27m Unattended Shift (V1)** | **`6h 27m 28s`** across 25 cycles, opening 9 PRs. One further approved fix was lost to a rejected `git push`. Includes a scripted kill and restart at 3h 12m (0 duplicate PRs) | [Live Replay Dashboard](https://arnavmohan65.github.io/nightshift-crew/) · [Morning Report](./runs/shift-nightshift-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-6h/run.log) |
 | **6h Uninterrupted Shift (V2)** | **`6h 00m 01s`** in one process across 67 cycles. Every finding already had a PR, so it made no new fixes: it re-checked 10 open PRs, found 5 conflict pairs and rode out one failed refresh | [Morning Report](./runs/shift-nightshift-v2-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-v2-6h/run.log) |
@@ -116,7 +116,7 @@ To prove SonarShift works on real production code beyond a demo app, we evaluate
 
 SonarShift completed an unattended **`6h 27m 28s`** overnight shift (**`shift-nightshift-6h`**, `2026-12-18T07:42:53Z` → `2026-12-18T14:10:22Z`) against [`ArnavMohan65/nightshift-demo-target`](https://github.com/ArnavMohan65/nightshift-demo-target):
 
-- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.6% Coverage** (unmodified Sonar way Quality Gate; 136 Vitest tests, 93.6% local line coverage, including [Tirion CLI-authored tests](./tests/tirion-cli-worker.test.ts) from session `sess_d030012ea7456b10`)
+- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.5% Coverage** (unmodified Sonar way Quality Gate; 142 Vitest tests, 94% local line coverage, including [Tirion CLI-authored tests](./tests/tirion-cli-worker.test.ts) from session `sess_d030012ea7456b10`)
 - **Morning Handover Report:** [`runs/shift-nightshift-6h/MORNING_REPORT.md`](./runs/shift-nightshift-6h/MORNING_REPORT.md)
 - **Full 6-Hour Timestamped Logs:** [`runs/shift-nightshift-6h/run.log`](./runs/shift-nightshift-6h/run.log) | [`runs/shift-nightshift-6h/run.jsonl`](./runs/shift-nightshift-6h/run.jsonl)
 - **Pull Requests Opened Autonomously:** **9 PRs that passed local checks** opened during the 6-hour shift ([PR #2](https://github.com/ArnavMohan65/nightshift-demo-target/pull/2) – [PR #10](https://github.com/ArnavMohan65/nightshift-demo-target/pull/10), plus [PR #1](https://github.com/ArnavMohan65/nightshift-demo-target/pull/1) from the initial smoke test), proposing fixes for CRITICAL/MAJOR vulnerabilities (`S5542`, `S4790`, `S2245`, `S5332`), bugs (`S3923`, `S1764`), and code smells (`S6679`), each with regression tests + `tirion secrets scan .` + blast-radius checks.
@@ -182,7 +182,7 @@ Open the printed HTML file locally. The dashboard lives under the state director
 | `npm run nightshift -- status <shiftId>` | Prints safe non-sensitive durable shift summary |
 | `npm run nightshift -- report <shiftId>` | Regenerates `runs/<shiftId>/MORNING_REPORT.md` |
 | `npm run diagram` | Exports the live Omega `workflowToMermaid` diagram |
-| `npm run test:coverage` | Runs all 136 unit, integration, retry-loop, escalation, cron, memory, and `SIGKILL` recovery tests |
+| `npm run test:coverage` | Runs all 142 unit, integration, retry-loop, escalation, cron, memory, and `SIGKILL` recovery tests |
 
 ---
 
@@ -198,7 +198,7 @@ Open the printed HTML file locally. The dashboard lives under the state director
   | The Zod regression fix, in `zod-pilot` | `sess_769f140bfcbea177` |
   | Live check for existing branches | `sess_b8869540b6bed70f`, `sess_33a8570aec531301` |
   | Support for SonarQube's renamed GitHub check | `sess_7e7bc425ac45606d` |
-  | The Morning Report's short version | `sess_960d13dccf41f3f3`, `sess_bdee5c4c9edbee65` |
+  | The Morning Report's short version | `sess_960d13dccf41f3f3`, `sess_bdee5c4c9edbee65`, `sess_f548d6311b981cc8` |
   | The one-command kill test | `sess_53d954629746b07f`, `sess_e6f3e5daeaac4100`, `sess_ee8a5d6d8077fc43` |
   | Learning from merged and rejected PRs | `sess_5b17031f5c8f06b1`, `sess_38a3832c0225872a`, `sess_b3d57ad52b1287be`, `sess_1b27f226393d070f` |
 
