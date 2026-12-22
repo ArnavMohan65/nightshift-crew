@@ -17,11 +17,11 @@ SonarShift polls SonarQube Cloud, ranks findings, and dispatches **Sonar Tirion 
 
 | Category | Verified Result | Direct Evidence |
 |---|---|---|
-| **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.6% Coverage** · 87 Vitest tests (94% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
+| **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.9% Coverage** · 87 Vitest tests (94% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
 | **Real-World Zod v4.6.7 Benchmark** | **8 of 9 (`88.9%`)** fixable `src/v4` bugs & smells confirmed **`CLOSED / FIXED`** on SonarCloud (incl. 3 CRITICAL bugs + 1 MAJOR ReDoS) · **2,104/2,104 tests passing** · 2 risky PRs honestly held | [`ArnavMohan65/zod-pilot`](https://github.com/ArnavMohan65/zod-pilot) · [Zod SonarCloud Gate `OK`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_zod-pilot) |
 | **6h 27m Unattended Shift (V1)** | **`6h 27m 28s`** across 25 cycles, opening 9 PRs. One further approved fix was lost to a rejected `git push`. Includes a scripted kill and restart at 3h 12m (0 duplicate PRs) | [Live Replay Dashboard](https://arnavmohan65.github.io/nightshift-crew/) · [Morning Report](./runs/shift-nightshift-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-6h/run.log) |
 | **6h Uninterrupted Shift (V2)** | **`6h 00m 01s`** in one process across 67 cycles. Every finding already had a PR, so it made no new fixes: it re-checked 10 open PRs, found 5 conflict pairs and rode out one failed refresh | [Morning Report](./runs/shift-nightshift-v2-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-v2-6h/run.log) |
-| **Merge Gate, Live** | On a real Zod bug, SonarShift opened a draft PR and marked it ready 51 seconds later, once SonarQube passed that commit. It did not merge it | [PR #9](https://github.com/ArnavMohan65/zod-pilot/pull/9) · [Run Log](./runs/zod-merge-gate-live/run.log) |
+| **Merge Gate, Live** | On a real Zod bug, SonarShift opened a draft PR and marked it ready 51 seconds later, once SonarQube passed that commit. A person merged it, and SonarQube confirmed the bug `CLOSED / FIXED` | [PR #9](https://github.com/ArnavMohan65/zod-pilot/pull/9) · [Run Log](./runs/zod-merge-gate-live/run.log) |
 | **Pull-the-Plug Crash Recovery** | Synchronous Omega `SqliteWorkflowRunStore` checkpointing (`durability: "sync"`) survives live `SIGKILL` without repeating completed Tirion work | [Live recovery log](./runs/recovery-20261219T112335Z/run.log) · [SIGKILL Integration Tests](./tests/workflow-and-crash-recovery.test.ts) |
 
 ---
@@ -187,22 +187,31 @@ Open the printed HTML file locally. The dashboard lives under the state director
 
 ## How We Built It & AI Tools Used
 
-- **Sonar Tirion** is the only agent that writes fixes at runtime, for every PR above. We also used it on this repository and the benchmark: `sess_d030012ea7456b10` (worker tests), `sess_03f5efe299fc1da1` and `sess_381e370275f55ce7` (failure reporting), `sess_7764a061fe4a94a7` (merge gate), and `sess_769f140bfcbea177` (Zod regression fix).
-- **Other AI tools:** Codex, Claude Code and Gemini/Antigravity were used for code, tests, review and documentation.
+- **Sonar Tirion** is the only agent that writes fixes at runtime, for every PR above. We also build this repository with it. Each session ID below is a recorded Tirion CLI run:
+
+  | What Tirion built here | Session |
+  |---|---|
+  | Tests for the headless Tirion worker | `sess_d030012ea7456b10` |
+  | Honest failure reporting, then its refactor | `sess_03f5efe299fc1da1`, `sess_381e370275f55ce7` |
+  | The merge gate | `sess_7764a061fe4a94a7` |
+  | The Zod regression fix, in `zod-pilot` | `sess_769f140bfcbea177` |
+
+- **Other AI tools:** Codex, Claude Code and Gemini/Antigravity were also used for code, tests, review and documentation, including the first version of the crew.
 - **Runtime model:** Gemini 3.5 Flash powers the Omega agents and Tirion.
 
 ---
 
 ## Safety, Verification & Operational Controls
 
-**What verification means here** — Local checks cover tests (executed in a secret-stripped minimal environment with temporary `HOME`), secret scanning, and patch scope. SonarShift stages new files before scanning and gives the verifier a screened patch of up to 16,000 characters. The configured model receives this source code and Omega checkpoints may retain it locally. The verifier must explicitly approve. Changes to the staged Git tree invalidate approval, and only the reviewed commit is pushed. Vortex readiness is diagnostic. SonarShift checks the SonarCloud GitHub App result on each PR it opens during the shift. It never merges. A passing PR check covers new code and does not prove that a pre-existing finding was resolved. Review the original finding and require the SonarQube check in repository rules before merging.
+**What verification means here** — Local checks cover tests (executed in a secret-stripped minimal environment with temporary `HOME`), secret scanning, and patch scope. SonarShift stages new files before scanning and gives the verifier a screened patch of up to 16,000 characters. The configured model receives this source code and Omega checkpoints may retain it locally. The verifier must explicitly approve. Changes to the staged Git tree invalidate approval, and only the reviewed commit is pushed. Vortex readiness is diagnostic. SonarShift checks the SonarCloud GitHub App result on each PR it opens during the shift. It never merges. A passing PR check covers new code and does not prove that a pre-existing finding was resolved. Review the original finding before merging, and require the SonarQube check in your repository rules, as both of our target repositories do.
 
 ### Merge gate
 SonarShift opens every PR as a **draft**, which GitHub refuses to merge, and never merges anything itself.
 - **Ready:** the PR leaves draft only when SonarQube passes on that exact commit and no risky change is flagged. If a later check no longer passes, it goes back to draft.
 - **Hold:** changes to prices or fees, encryption, digests, endpoints or TLS verification keep the PR in draft. SonarShift comments with the reasons and lists it under "Held for a human decision" in the Morning Report. Only a person can release a hold.
 - **Evidence:** replaying the rules on the 10 PRs from the demo target held six (#1, #2, #4, #5, #8, #9) and cleared four (#3, #6, #7, #10), matching our human review. The gate was added on Dec 22, after the V1 and V2 runs.
-- **Live proof:** in a 6-minute supervised run limited to one unplanted Zod finding (`S2201`), [PR #9](https://github.com/ArnavMohan65/zod-pilot/pull/9) opened as a draft at `13:11:26Z`. SonarQube passed it, and the gate marked it ready at `13:12:17Z` ([log](./runs/zod-merge-gate-live/run.log)). The hold path has been replayed and tested, but not yet triggered on a live PR.
+- **Live proof:** in a 6-minute supervised run limited to one unplanted Zod finding (`S2201`), [PR #9](https://github.com/ArnavMohan65/zod-pilot/pull/9) opened as a draft at `13:11:26Z`. SonarQube passed it, and the gate marked it ready at `13:12:17Z` ([log](./runs/zod-merge-gate-live/run.log)). After human review it was merged, and SonarQube closed the finding (Zod bugs now 3). The hold path has been replayed and tested, but not yet triggered on a live PR.
+- **Enforced by GitHub:** since Dec 22, `main` in `zod-pilot` and `nightshift-demo-target` requires the `SonarCloud Code Analysis` check, for admins too. [Zod PR #7](https://github.com/ArnavMohan65/zod-pilot/pull/7), which fails that check, is blocked from merging. The rule was not in place for earlier merges.
 - **Limits:** the rules are text heuristics (`src/guardrails/risk.ts`). They can miss a risky change or hold a safe one.
 
 ### Cloud checks and retry policy
