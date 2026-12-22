@@ -1,0 +1,141 @@
+{
+  "shiftId": "decisions-live-20261222",
+  "projectKey": "ArnavMohan65_nightshift-demo-target",
+  "status": "completed",
+  "startedAt": "2026-12-22T19:17:53.960Z",
+  "endedAt": "2026-12-22T19:17:57.137Z",
+  "duration": "3s",
+  "executiveBrief": "During overnight shift `decisions-live-20261222` for project `ArnavMohan65_nightshift-demo-target`, 0 new pull requests were opened and 0 existing PR reviews were processed. The SonarQube quality gate remains unchanged at ERROR, with active metrics holding at 1 bug and 5 vulnerabilities across 1 completed cycle. No crash-recovery events occurred, but because no automated remediations or merges took place, human engineers should inspect the 6 unaddressed security and quality findings first.",
+  "counts": {
+    "reviewFailures": 0,
+    "reviewedPrs": 0,
+    "reviewedCloudPassed": 0,
+    "conflictPairs": 0,
+    "cloudPassed": 0,
+    "mergeReady": 0,
+    "mergeHeld": 0,
+    "scanFailures": 1,
+    "shipped": 0,
+    "escalated": 0,
+    "inProgress": 0,
+    "cyclesCompleted": 1,
+    "tirionInvocations": 0,
+    "testsRun": 0,
+    "crashRecoveries": 0
+  },
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-22T19:17:57.136Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 1,
+      "vulnerabilities": 5,
+      "securityHotspots": 0,
+      "codeSmells": 0,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 6
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-22T19:17:57.136Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 1,
+      "vulnerabilities": 5,
+      "securityHotspots": 0,
+      "codeSmells": 0,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 6
+  },
+  "shipped": [],
+  "escalated": [],
+  "crashRecoveries": []
+}
