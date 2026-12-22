@@ -1,0 +1,334 @@
+{
+  "shiftId": "shift-nightshift-v2-6h",
+  "projectKey": "ArnavMohan65_nightshift-demo-target",
+  "status": "completed",
+  "startedAt": "2026-12-18T22:21:22.264Z",
+  "endedAt": "2026-12-19T04:21:23.137Z",
+  "duration": "6h 0m 0s",
+  "executiveBrief": "During overnight shift `shift-nightshift-v2-6h` across 67 completed cycles with 0 crash recoveries, 0 new PRs were opened while 10 existing PRs were reviewed. All 10 existing PR reviews passed cloud checks with non-stale review results, though no PRs received local approval or were merged, and 5 PR conflict pairs were identified. The SonarQube quality gate remains at ERROR with no net change in security or bug metrics, leaving 3 bugs, 6 vulnerabilities, and 1 code smell unresolved. Engineers should inspect the 5 PR conflict pairs first to resolve branch conflicts and unblock remediation progress.",
+  "existingPrReview": {
+    "base": "73ff8105ed4caeaf1cddba2fa84bbc27a374b5cf",
+    "testKey": "328e123c63857fd8473bd4bd3581e655b08b7440d7f5d2c31cc375607582f539",
+    "rows": [
+      {
+        "label": "#10",
+        "sha": "28e82b963a656bb5d77d271284f2edbe7a3ecc80",
+        "gate": "passed",
+        "flags": [],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [],
+        "overlaps": [],
+        "clean": true
+      },
+      {
+        "label": "#9",
+        "sha": "1ec01eb73256c9605019a7fcf3a4155ae9d22bfe",
+        "gate": "passed",
+        "flags": [],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [
+          "#8"
+        ],
+        "overlaps": [],
+        "clean": true
+      },
+      {
+        "label": "#8",
+        "sha": "089404b9edfd336e9d60ef218041196d289ba09c",
+        "gate": "passed",
+        "flags": [
+          "check digest compatibility"
+        ],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [
+          "#9"
+        ],
+        "overlaps": [],
+        "clean": true
+      },
+      {
+        "label": "#7",
+        "sha": "7ac59d60327b8fae9798a9259a9f1e636ea95ab0",
+        "gate": "passed",
+        "flags": [],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [
+          "#6",
+          "#2"
+        ],
+        "overlaps": [
+          "#5",
+          "#4",
+          "#3",
+          "#1"
+        ],
+        "clean": true
+      },
+      {
+        "label": "#6",
+        "sha": "8655076a38dc393b23c0b168bde6573ef31e525f",
+        "gate": "passed",
+        "flags": [],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [
+          "#7",
+          "#2"
+        ],
+        "overlaps": [
+          "#5",
+          "#4",
+          "#3",
+          "#1"
+        ],
+        "clean": true
+      },
+      {
+        "label": "#5",
+        "sha": "748d2aef34ba002f6c80b970451c22749079e992",
+        "gate": "passed",
+        "flags": [
+          "confirm pricing rules"
+        ],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [],
+        "overlaps": [
+          "#7",
+          "#6",
+          "#4",
+          "#3",
+          "#2",
+          "#1"
+        ],
+        "clean": true
+      },
+      {
+        "label": "#4",
+        "sha": "22b85a8699c72397f1c758c53dca84360bdc6e86",
+        "gate": "passed",
+        "flags": [
+          "TLS verification disabled"
+        ],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [
+          "#2"
+        ],
+        "overlaps": [
+          "#7",
+          "#6",
+          "#5",
+          "#3",
+          "#1"
+        ],
+        "clean": true
+      },
+      {
+        "label": "#3",
+        "sha": "44fbd9d1abb2086379549b3910ed2d51a5849c73",
+        "gate": "passed",
+        "flags": [],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [],
+        "overlaps": [
+          "#7",
+          "#6",
+          "#5",
+          "#4",
+          "#2",
+          "#1"
+        ],
+        "clean": true
+      },
+      {
+        "label": "#2",
+        "sha": "a07706303ed8a23ab81c0ac6d0441d7113cdbba8",
+        "gate": "passed",
+        "flags": [
+          "review encryption format and compatibility",
+          "check digest compatibility"
+        ],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [
+          "#7",
+          "#6",
+          "#4"
+        ],
+        "overlaps": [
+          "#5",
+          "#3",
+          "#1"
+        ],
+        "clean": true
+      },
+      {
+        "label": "#1",
+        "sha": "1b97eac73f19fcb760999b9f56f50741cedb85bd",
+        "gate": "passed",
+        "flags": [
+          "check digest compatibility"
+        ],
+        "tests": "pass",
+        "hold": false,
+        "conflicts": [],
+        "overlaps": [
+          "#7",
+          "#6",
+          "#5",
+          "#4",
+          "#3",
+          "#2"
+        ],
+        "clean": true
+      }
+    ],
+    "details": [
+      "- #9 and #8 conflict in tests/export-report.test.js",
+      "- #7 and #6 conflict in src/auth-token.js, tests/ledger.test.js",
+      "- #7 and #2 conflict in tests/ledger.test.js",
+      "- #6 and #2 conflict in tests/ledger.test.js",
+      "- #4 and #2 conflict in tests/ledger.test.js"
+    ],
+    "checkedAt": "2026-12-19T04:16:29.570Z",
+    "testsRun": 0,
+    "reused": true
+  },
+  "reviewUnavailable": false,
+  "counts": {
+    "reviewFailures": 1,
+    "reviewedPrs": 10,
+    "reviewedCloudPassed": 10,
+    "conflictPairs": 5,
+    "cloudPassed": 0,
+    "scanFailures": 0,
+    "shipped": 0,
+    "escalated": 0,
+    "inProgress": 0,
+    "cyclesCompleted": 67,
+    "tirionInvocations": 0,
+    "testsRun": 10,
+    "crashRecoveries": 0
+  },
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-18T22:21:22.973Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "ERROR",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "3"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 3,
+      "vulnerabilities": 6,
+      "securityHotspots": 0,
+      "codeSmells": 1,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 10
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-19T04:21:23.136Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "ERROR",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "3"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 3,
+      "vulnerabilities": 6,
+      "securityHotspots": 0,
+      "codeSmells": 1,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 10
+  },
+  "shipped": [],
+  "escalated": [],
+  "crashRecoveries": []
+}

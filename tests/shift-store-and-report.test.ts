@@ -7,7 +7,8 @@ import { buildTirionRemediationPrompt } from "../src/integrations/tirion-worker.
 import { generateShiftId, ShiftStore } from "../src/persistence/shift-store.js";
 import { generateMorningReport, writeMorningReportFiles } from "../src/reporting/morning-report.js";
 import { parseAndEnforceVerdict, parseRemediationPlan } from "../src/workflow/remediation-workflow.js";
-import type { SonarIssue, VerificationGateResult } from "../src/types.js";
+import { describeWorkflowFailure, type WorkflowFailureRun } from "../src/workflow/workflow-failure.js";
+import type { IssueExecutionRecord, ShiftState, SonarIssue, VerificationGateResult } from "../src/types.js";
 
 const tmpDirs: string[] = [];
 
@@ -193,5 +194,187 @@ describe("shift-store, morning-report, and workflow parsers", () => {
     const plan = parseRemediationPlan("invalid-non-json", SAMPLE_ISSUE);
     expect(plan.selectedIssueKey).toBe("ISSUE-99");
     expect(plan.action).toBe("REMEDIATE");
+  });
+
+  it("handles describeWorkflowFailure with missing/malformed step data, credential redaction, and error capping", () => {
+    // Missing / empty data
+    const emptyResult = describeWorkflowFailure({}, SAMPLE_ISSUE);
+    expect(emptyResult.outcome).toBe("escalated");
+    expect(emptyResult.attempts).toBe(1);
+    expect(emptyResult.branchName).toBe("");
+    expect(emptyResult.changedFiles).toEqual([]);
+    expect(emptyResult.testsPassed).toBe(false);
+    expect(emptyResult.secretsClean).toBe(false); // secret scan never ran!
+    expect(emptyResult.branchDiscarded).toBe(false);
+    expect(emptyResult.escalationReason).toContain("workflow failed:");
+
+    // Malformed steps
+    const malformedResult = describeWorkflowFailure(
+      { steps: "not-an-array" } as unknown as WorkflowFailureRun,
+      SAMPLE_ISSUE
+    );
+    expect(malformedResult.secretsClean).toBe(false);
+
+    // Credentials redaction, whitespace collapsing, and length capping
+    const secretToken = "auth_tok_123456";
+    const credentialUrl = "https://bot:" + secretToken + "@github.com/acme/repo.git";
+    const longError =
+      "Command failed: git push -u origin feature\nTo " + credentialUrl + "\n" +
+      " ! [rejected] (non-fast-forward)\n" +
+      "x".repeat(500);
+
+    const failureRun = {
+      status: "failed",
+      steps: [
+        {
+          nodeId: "prepare_branch",
+          status: "succeeded",
+          output: { content: { branchName: "nightshift/sonar-ISSUE-99" } }
+        },
+        {
+          nodeId: "verify_gate",
+          status: "succeeded",
+          output: {
+            content: {
+              attempt: 2,
+              changedFilesJson: JSON.stringify(["src/exec.ts"]),
+              gateJson: JSON.stringify({ testsPassed: true, secretsClean: true, vortexReady: false })
+            }
+          }
+        },
+        {
+          nodeId: "publish_pr",
+          status: "failed",
+          error: longError
+        }
+      ]
+    };
+
+    const detailedResult = describeWorkflowFailure(failureRun, SAMPLE_ISSUE);
+    expect(detailedResult.attempts).toBe(2);
+    expect(detailedResult.branchName).toBe("nightshift/sonar-ISSUE-99");
+    expect(detailedResult.changedFiles).toEqual(["src/exec.ts"]);
+    expect(detailedResult.testsPassed).toBe(true);
+    expect(detailedResult.secretsClean).toBe(true);
+    expect(detailedResult.branchDiscarded).toBe(false);
+    expect(detailedResult.escalationReason).toContain("publish_pr failed:");
+    expect(detailedResult.escalationReason).toContain("https://***@github.com/acme/repo.git");
+    expect(detailedResult.escalationReason).not.toContain(secretToken);
+    expect(detailedResult.escalationReason).not.toContain("\n");
+
+    // Extract capped error text (after node prefix) length <= 300
+    const prefix = "publish_pr failed: ";
+    const cappedErrorPart = detailedResult.escalationReason!.slice(prefix.length);
+    expect(cappedErrorPart.length).toBeLessThanOrEqual(300);
+
+    // Ignored skipped verify_gate step
+    const skippedGateRun = {
+      status: "failed",
+      steps: [
+        {
+          nodeId: "prepare_branch",
+          status: "succeeded",
+          output: { content: { branchName: "nightshift/sonar-ISSUE-99" } }
+        },
+        {
+          nodeId: "verify_gate",
+          status: "skipped",
+          output: {
+            content: {
+              gateJson: JSON.stringify({ testsPassed: true, secretsClean: true })
+            }
+          }
+        },
+        {
+          nodeId: "tirion_solver",
+          status: "failed",
+          error: "Solver failed"
+        }
+      ]
+    };
+    const skippedResult = describeWorkflowFailure(skippedGateRun, SAMPLE_ISSUE);
+    expect(skippedResult.testsPassed).toBe(false);
+    expect(skippedResult.secretsClean).toBe(false);
+
+    // Malformed gateJson fallback
+    const malformedGateRun = {
+      status: "failed",
+      steps: [
+        {
+          nodeId: "prepare_branch",
+          status: "succeeded",
+          output: { content: { branchName: "nightshift/sonar-ISSUE-99" } }
+        },
+        {
+          nodeId: "verify_gate",
+          status: "succeeded",
+          output: {
+            content: {
+              gateJson: "{ invalid json string"
+            }
+          }
+        },
+        {
+          nodeId: "publish_pr",
+          status: "failed",
+          error: "Failed to publish PR"
+        }
+      ]
+    };
+    const malformedGateResult = describeWorkflowFailure(malformedGateRun, SAMPLE_ISSUE);
+    expect(malformedGateResult.testsPassed).toBe(false);
+    expect(malformedGateResult.secretsClean).toBe(false);
+  });
+
+  it("renders correct Safety Action Taken wording in Morning Report for all 4 branch discarded states", () => {
+    const buildRecord = (key: string, overrides: Partial<IssueExecutionRecord>): IssueExecutionRecord => ({
+      issueKey: key,
+      rule: `ts:S${key.slice(-1)}`,
+      severity: "MAJOR",
+      type: "BUG",
+      filePath: `src/${key.toLowerCase().slice(-1)}.ts`,
+      message: `msg${key.slice(-1)}`,
+      threadId: `t${key.slice(-1)}`,
+      status: "escalated",
+      attempts: 1,
+      branchDiscarded: false,
+      changedFiles: [],
+      diffAddedLines: 0,
+      diffDeletedLines: 0,
+      vortexUsed: false,
+      testsPassed: false,
+      secretsClean: false,
+      summary: `Summary ${key}`,
+      startedAt: "2026-12-20T00:00:00.000Z",
+      updatedAt: "2026-12-20T01:00:00.000Z",
+      ...overrides
+    });
+
+    const baseState: ShiftState = {
+      shiftId: "shift-safety-test",
+      startedAt: "2026-12-20T00:00:00.000Z",
+      updatedAt: "2026-12-20T01:00:00.000Z",
+      status: "completed",
+      projectKey: "demo-target",
+      targetRepoPath: "/tmp/demo",
+      model: "gemini:gemini-3.5-flash",
+      dryRun: false,
+      cyclesCompleted: 1,
+      totalTirionInvocations: 1,
+      totalTestsRun: 1,
+      crashRecoveries: [],
+      issues: {
+        "ISSUE-1": buildRecord("ISSUE-1", { branchDiscarded: true, summary: "Discarded branch" }),
+        "ISSUE-2": buildRecord("ISSUE-2", { prUrl: "https://github.com/acme/demo/pull/2", testsPassed: true, secretsClean: true, summary: "PR open for review" }),
+        "ISSUE-3": buildRecord("ISSUE-3", { attempts: 2, branchName: "nightshift/sonar-ISSUE-3", changedFiles: ["src/c.ts"], diffAddedLines: 1, diffDeletedLines: 1, testsPassed: true, secretsClean: true, summary: "Branch kept" }),
+        "ISSUE-4": buildRecord("ISSUE-4", { summary: "Unknown state" })
+      }
+    };
+
+    const report = generateMorningReport(baseState);
+    expect(report.markdown).toContain("Isolated branch discarded; `main` untouched.");
+    expect(report.markdown).toContain("PR left open for review; `main` untouched.");
+    expect(report.markdown).toContain("Branch `nightshift/sonar-ISSUE-3` and its worktree kept for inspection; `main` untouched.");
+    expect(report.markdown).toContain("Worktree state unknown; inspect before retrying; `main` untouched.");
   });
 });

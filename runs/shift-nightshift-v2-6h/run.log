@@ -1,0 +1,270 @@
+[2026-12-18T22:21:22.289Z] [INFO] [shift_start] Started overnight shift shift-nightshift-v2-6h
+[2026-12-18T22:21:22.289Z] [INFO] [scan_sonar] Cycle 1: polling SonarQube backlog
+[2026-12-18T22:21:22.979Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T22:21:47.174Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 10 test runs.
+[2026-12-18T22:21:47.174Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T22:26:47.277Z] [INFO] [scan_sonar] Cycle 2: polling SonarQube backlog
+[2026-12-18T22:26:48.076Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T22:27:09.933Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T22:27:09.933Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T22:32:09.967Z] [INFO] [scan_sonar] Cycle 3: polling SonarQube backlog
+[2026-12-18T22:32:11.122Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T22:32:33.391Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T22:32:33.392Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T22:37:33.467Z] [INFO] [scan_sonar] Cycle 4: polling SonarQube backlog
+[2026-12-18T22:37:34.293Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T22:37:55.281Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T22:37:55.283Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T22:42:55.384Z] [INFO] [scan_sonar] Cycle 5: polling SonarQube backlog
+[2026-12-18T22:42:56.099Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T22:43:17.987Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T22:43:17.987Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T22:48:18.009Z] [INFO] [scan_sonar] Cycle 6: polling SonarQube backlog
+[2026-12-18T22:48:18.713Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T22:48:39.767Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T22:48:39.767Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T22:53:39.873Z] [INFO] [scan_sonar] Cycle 7: polling SonarQube backlog
+[2026-12-18T22:53:40.620Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T22:54:01.794Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T22:54:01.794Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T22:59:01.895Z] [INFO] [scan_sonar] Cycle 8: polling SonarQube backlog
+[2026-12-18T22:59:03.170Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T22:59:25.391Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T22:59:25.392Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:04:25.465Z] [INFO] [scan_sonar] Cycle 9: polling SonarQube backlog
+[2026-12-18T23:04:26.254Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:04:47.719Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:04:47.720Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:09:47.794Z] [INFO] [scan_sonar] Cycle 10: polling SonarQube backlog
+[2026-12-18T23:09:48.570Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:10:11.219Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:10:11.219Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:15:11.267Z] [INFO] [scan_sonar] Cycle 11: polling SonarQube backlog
+[2026-12-18T23:15:12.071Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:15:32.904Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:15:32.904Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:20:32.976Z] [INFO] [scan_sonar] Cycle 12: polling SonarQube backlog
+[2026-12-18T23:20:33.700Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:20:55.848Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:20:55.849Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:25:55.933Z] [INFO] [scan_sonar] Cycle 13: polling SonarQube backlog
+[2026-12-18T23:25:56.682Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:26:18.049Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:26:18.050Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:31:18.152Z] [INFO] [scan_sonar] Cycle 14: polling SonarQube backlog
+[2026-12-18T23:31:18.975Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:31:55.536Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:31:55.536Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:36:55.637Z] [INFO] [scan_sonar] Cycle 15: polling SonarQube backlog
+[2026-12-18T23:36:56.324Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:37:18.827Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:37:18.828Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:42:18.929Z] [INFO] [scan_sonar] Cycle 16: polling SonarQube backlog
+[2026-12-18T23:42:20.241Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:42:44.167Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:42:44.168Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:47:44.239Z] [INFO] [scan_sonar] Cycle 17: polling SonarQube backlog
+[2026-12-18T23:47:44.968Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:48:05.508Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:48:05.509Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:53:05.607Z] [INFO] [scan_sonar] Cycle 18: polling SonarQube backlog
+[2026-12-18T23:53:06.386Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:53:27.400Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:53:27.400Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-18T23:58:27.416Z] [INFO] [scan_sonar] Cycle 19: polling SonarQube backlog
+[2026-12-18T23:58:28.200Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-18T23:58:48.797Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-18T23:58:48.798Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:03:48.842Z] [INFO] [scan_sonar] Cycle 20: polling SonarQube backlog
+[2026-12-19T00:03:49.724Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:04:11.227Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:04:11.228Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:09:11.312Z] [INFO] [scan_sonar] Cycle 21: polling SonarQube backlog
+[2026-12-19T00:09:12.125Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:09:33.444Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:09:33.444Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:14:33.456Z] [INFO] [scan_sonar] Cycle 22: polling SonarQube backlog
+[2026-12-19T00:14:34.194Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:14:55.187Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:14:55.188Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:19:55.258Z] [INFO] [scan_sonar] Cycle 23: polling SonarQube backlog
+[2026-12-19T00:19:55.982Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:20:17.100Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:20:17.100Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:25:17.157Z] [INFO] [scan_sonar] Cycle 24: polling SonarQube backlog
+[2026-12-19T00:25:18.012Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:25:39.240Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:25:39.240Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:30:39.243Z] [INFO] [scan_sonar] Cycle 25: polling SonarQube backlog
+[2026-12-19T00:30:39.925Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:31:01.879Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:31:01.880Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:36:01.928Z] [INFO] [scan_sonar] Cycle 26: polling SonarQube backlog
+[2026-12-19T00:36:02.692Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:36:23.135Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:36:23.137Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:41:23.236Z] [INFO] [scan_sonar] Cycle 27: polling SonarQube backlog
+[2026-12-19T00:41:23.970Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:41:44.404Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:41:44.404Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:46:44.418Z] [INFO] [scan_sonar] Cycle 28: polling SonarQube backlog
+[2026-12-19T00:46:45.130Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:47:08.172Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:47:08.173Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:52:08.275Z] [INFO] [scan_sonar] Cycle 29: polling SonarQube backlog
+[2026-12-19T00:52:09.001Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:52:29.423Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:52:29.424Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T00:57:29.476Z] [INFO] [scan_sonar] Cycle 30: polling SonarQube backlog
+[2026-12-19T00:57:30.214Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T00:57:51.438Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T00:57:51.439Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:02:51.503Z] [INFO] [scan_sonar] Cycle 31: polling SonarQube backlog
+[2026-12-19T01:02:52.423Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:03:13.626Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:03:13.626Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:08:13.647Z] [INFO] [scan_sonar] Cycle 32: polling SonarQube backlog
+[2026-12-19T01:08:14.414Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:08:35.552Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:08:35.552Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:13:35.655Z] [INFO] [scan_sonar] Cycle 33: polling SonarQube backlog
+[2026-12-19T01:13:36.300Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:13:57.718Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:13:57.718Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:18:57.820Z] [INFO] [scan_sonar] Cycle 34: polling SonarQube backlog
+[2026-12-19T01:18:58.561Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:19:21.414Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:19:21.415Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:24:21.427Z] [INFO] [scan_sonar] Cycle 35: polling SonarQube backlog
+[2026-12-19T01:24:22.327Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:24:45.760Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:24:45.761Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:29:45.807Z] [INFO] [scan_sonar] Cycle 36: polling SonarQube backlog
+[2026-12-19T01:29:46.580Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:30:08.048Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:30:08.048Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:35:08.151Z] [INFO] [scan_sonar] Cycle 37: polling SonarQube backlog
+[2026-12-19T01:35:08.983Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:35:43.451Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:35:43.452Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:40:43.554Z] [INFO] [scan_sonar] Cycle 38: polling SonarQube backlog
+[2026-12-19T01:40:44.282Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:41:05.271Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:41:05.271Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:46:05.346Z] [INFO] [scan_sonar] Cycle 39: polling SonarQube backlog
+[2026-12-19T01:46:06.400Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:46:26.816Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:46:26.817Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:51:26.893Z] [INFO] [scan_sonar] Cycle 40: polling SonarQube backlog
+[2026-12-19T01:51:27.511Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:51:49.121Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:51:49.121Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T01:56:49.222Z] [INFO] [scan_sonar] Cycle 41: polling SonarQube backlog
+[2026-12-19T01:56:50.053Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T01:57:10.315Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T01:57:10.315Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:02:10.417Z] [INFO] [scan_sonar] Cycle 42: polling SonarQube backlog
+[2026-12-19T02:02:11.103Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:02:33.183Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:02:33.183Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:07:33.247Z] [INFO] [scan_sonar] Cycle 43: polling SonarQube backlog
+[2026-12-19T02:07:34.052Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:07:55.129Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:07:55.130Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:12:55.230Z] [INFO] [scan_sonar] Cycle 44: polling SonarQube backlog
+[2026-12-19T02:12:56.019Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:13:19.005Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:13:19.006Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:18:19.047Z] [INFO] [scan_sonar] Cycle 45: polling SonarQube backlog
+[2026-12-19T02:18:19.797Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:18:40.129Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:18:40.129Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:23:40.231Z] [INFO] [scan_sonar] Cycle 46: polling SonarQube backlog
+[2026-12-19T02:23:40.952Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:24:03.031Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:24:03.032Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:29:03.111Z] [INFO] [scan_sonar] Cycle 47: polling SonarQube backlog
+[2026-12-19T02:29:03.877Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:29:25.185Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:29:25.186Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:34:25.287Z] [INFO] [scan_sonar] Cycle 48: polling SonarQube backlog
+[2026-12-19T02:34:26.105Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:34:48.908Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:34:48.909Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:39:48.959Z] [INFO] [scan_sonar] Cycle 49: polling SonarQube backlog
+[2026-12-19T02:39:49.700Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:40:10.956Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:40:10.956Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:45:10.991Z] [INFO] [scan_sonar] Cycle 50: polling SonarQube backlog
+[2026-12-19T02:45:11.798Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:45:33.082Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:45:33.083Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:50:33.186Z] [INFO] [scan_sonar] Cycle 51: polling SonarQube backlog
+[2026-12-19T02:50:33.932Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:50:55.469Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:50:55.469Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T02:55:55.522Z] [INFO] [scan_sonar] Cycle 52: polling SonarQube backlog
+[2026-12-19T02:55:56.300Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T02:56:17.349Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T02:56:17.350Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:01:17.452Z] [INFO] [scan_sonar] Cycle 53: polling SonarQube backlog
+[2026-12-19T03:01:18.302Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:01:39.714Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:01:39.715Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:06:39.808Z] [INFO] [scan_sonar] Cycle 54: polling SonarQube backlog
+[2026-12-19T03:06:40.436Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:07:01.314Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:07:01.315Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:12:01.417Z] [INFO] [scan_sonar] Cycle 55: polling SonarQube backlog
+[2026-12-19T03:12:02.095Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:12:23.217Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:12:23.217Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:17:23.317Z] [INFO] [scan_sonar] Cycle 56: polling SonarQube backlog
+[2026-12-19T03:17:24.134Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:17:44.669Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:17:44.669Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:22:44.685Z] [INFO] [scan_sonar] Cycle 57: polling SonarQube backlog
+[2026-12-19T03:22:46.018Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:23:07.343Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:23:07.344Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:28:07.353Z] [INFO] [scan_sonar] Cycle 58: polling SonarQube backlog
+[2026-12-19T03:28:08.343Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:28:30.069Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:28:30.070Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:33:30.172Z] [INFO] [scan_sonar] Cycle 59: polling SonarQube backlog
+[2026-12-19T03:33:31.122Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:33:53.159Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:33:53.159Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:38:53.167Z] [INFO] [scan_sonar] Cycle 60: polling SonarQube backlog
+[2026-12-19T03:38:53.697Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:39:14.366Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:39:14.367Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:44:14.468Z] [INFO] [scan_sonar] Cycle 61: polling SonarQube backlog
+[2026-12-19T03:44:15.750Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:44:35.848Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:44:35.849Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:49:35.946Z] [INFO] [scan_sonar] Cycle 62: polling SonarQube backlog
+[2026-12-19T03:49:37.875Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:49:58.937Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:49:58.939Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T03:54:58.961Z] [INFO] [scan_sonar] Cycle 63: polling SonarQube backlog
+[2026-12-19T03:55:00.169Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T03:55:21.589Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T03:55:21.590Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T04:00:21.690Z] [INFO] [scan_sonar] Cycle 64: polling SonarQube backlog
+[2026-12-19T04:00:22.474Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T04:00:22.520Z] [WARN] [pr_review_failed] Could not refresh PR review. Check GitHub access and Git fetch permissions.
+[2026-12-19T04:00:22.520Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T04:05:22.621Z] [INFO] [scan_sonar] Cycle 65: polling SonarQube backlog
+[2026-12-19T04:05:23.297Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T04:05:44.925Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T04:05:44.926Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T04:10:45.022Z] [INFO] [scan_sonar] Cycle 66: polling SonarQube backlog
+[2026-12-19T04:10:45.805Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T04:11:07.098Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T04:11:07.099Z] [INFO] [shift_sleep] Sleeping 300s before next cycle
+[2026-12-19T04:16:07.201Z] [INFO] [scan_sonar] Cycle 67: polling SonarQube backlog
+[2026-12-19T04:16:07.917Z] [INFO] [backlog_clear] No eligible issues in the retrieved results.
+[2026-12-19T04:16:29.570Z] [INFO] [pr_review] Checked 10 existing PRs, 5 conflict pairs, 0 test runs.
+[2026-12-19T04:16:29.571Z] [INFO] [shift_sleep] Sleeping 293s before next cycle
+[2026-12-19T04:21:53.400Z] [INFO] [shift_end] Shift shift-nightshift-v2-6h finished with status=completed

@@ -1,0 +1,13 @@
+[2026-12-19T11:24:41.804Z] [INFO] [shift_start] Started overnight shift recovery-20261219T112335Z
+[2026-12-19T11:24:41.805Z] [INFO] [scan_sonar] Cycle 1: polling SonarQube backlog
+[2026-12-19T11:24:44.240Z] [WARN] [hotspots_unavailable] Hotspot search incomplete.
+[2026-12-19T11:24:44.248Z] [INFO] [issue_selected] Selected CRITICAL VULNERABILITY (javascript:S4790) in src/crypto.js (issue=AaKEAWH4FkI6YQwgFDBV thread=recovery-20261219T112335Z-issue-AaKEAWH4FkI6YQwgFDBV)
+[2026-12-19T11:24:55.699Z] [INFO] [prepare_branch] Prepared isolated worktree on branch nightshift/sonar-aakeawh4fki6yqwgfdbv (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-19T11:24:55.719Z] [INFO] [tirion_solver] Launching Tirion headless worker (attempt 1) (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-19T11:26:11.736Z] [INFO] [tirion_solver] Tirion exited with code 0 (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-19T11:26:11.748Z] [INFO] [verification_pause] Pausing before verification of attempt 1 (PID 1905062) (issue=AaKEAWH4FkI6YQwgFDBV thread=recovery-20261219T112335Z-issue-AaKEAWH4FkI6YQwgFDBV)
+[2026-12-19T11:30:13.853Z] [WARN] [crash_recovery] Recovered interrupted shift; resuming Omega checkpoint thread recovery-20261219T112335Z-issue-AaKEAWH4FkI6YQwgFDBV and skipping 0 finished issue(s).
+[2026-12-19T11:30:19.619Z] [INFO] [verify_gate] Verification gate complete (tests=true, secrets=true, blastRadius=true) (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-19T11:30:34.993Z] [WARN] [verifier_decision] Verifier decided ESCALATE (confidence=HIGH, attempt=1/2) (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-19T11:30:35.017Z] [WARN] [escalate_issue] Escalated after 1 attempt(s): Changing `hashReceiptId` from MD5 to SHA-256 alters the public return format and stored data format of receipt digests (from 32 to 64 hex characters), breaking backward compatibility with existing stored receipt IDs. Modifying unit tests to pass with the new digest length does not justify altering stored data formats or return types without human architectural approval and a migration strategy. (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-19T11:30:49.122Z] [INFO] [shift_end] Shift recovery-20261219T112335Z finished with status=completed

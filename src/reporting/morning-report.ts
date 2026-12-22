@@ -99,6 +99,19 @@ function renderShippedSection(shipped: readonly IssueExecutionRecord[]): string[
   return lines;
 }
 
+export function describeSafetyAction(item: IssueExecutionRecord): string {
+  if (item.branchDiscarded === true) {
+    return "Isolated branch discarded; `main` untouched.";
+  }
+  if (item.prUrl) {
+    return "PR left open for review; `main` untouched.";
+  }
+  if (item.branchName) {
+    return `Branch \`${item.branchName}\` and its worktree kept for inspection; \`main\` untouched.`;
+  }
+  return "Worktree state unknown; inspect before retrying; `main` untouched.";
+}
+
 function renderEscalationsSection(escalated: readonly IssueExecutionRecord[]): string[] {
   const lines = ["## Honest Escalations & Needs Human Attention", ""];
   if (escalated.length === 0) {
@@ -107,13 +120,15 @@ function renderEscalationsSection(escalated: readonly IssueExecutionRecord[]): s
   }
 
   for (const item of escalated) {
+    const safetyAction = describeSafetyAction(item);
+
     lines.push(
       `### \`${item.issueKey}\` — ${item.severity} ${item.type} (\`${item.rule}\`)`,
       `- **Location:** \`${item.filePath}${item.line ? `:${item.line}` : ""}\``,
       ...(item.prUrl ? [`- **Hold for review** [PR](${item.prUrl}) · ${item.analysis?.status ?? "unverified"}`] : []),
       `- **Attempts:** ${item.attempts}`,
       `- **Why Escalated:** ${item.escalationReason ?? item.summary}`,
-      `- **Safety Action Taken:** Isolated branch discarded cleanly; \`main\` untouched.`,
+      `- **Safety Action Taken:** ${safetyAction}`,
       ""
     );
   }

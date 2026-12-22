@@ -1,0 +1,168 @@
+{
+  "shiftId": "recovery-20261219T112335Z",
+  "startedAt": "2026-12-19T11:24:41.750Z",
+  "updatedAt": "2026-12-19T11:30:37.187Z",
+  "status": "completed",
+  "projectKey": "ArnavMohan65_nightshift-demo-target",
+  "targetRepoPath": "/home/mohit/projects/nightshift-crew/.nightshift/replay-K5JzCn/target",
+  "model": "gemini:gemini-3.5-flash",
+  "dryRun": true,
+  "issues": {
+    "AaKEAWH4FkI6YQwgFDBV": {
+      "issueKey": "AaKEAWH4FkI6YQwgFDBV",
+      "rule": "javascript:S4790",
+      "severity": "CRITICAL",
+      "type": "VULNERABILITY",
+      "filePath": "src/crypto.js",
+      "line": 5,
+      "message": "Make sure this weak hash algorithm is not used in a sensitive context here.",
+      "threadId": "recovery-20261219T112335Z-issue-AaKEAWH4FkI6YQwgFDBV",
+      "status": "escalated",
+      "attempts": 1,
+      "changedFiles": [
+        "src/crypto.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 4,
+      "diffDeletedLines": 3,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Escalated after 1 attempt(s): Changing `hashReceiptId` from MD5 to SHA-256 alters the public return format and stored data format of receipt digests (from 32 to 64 hex characters), breaking backward compatibility with existing stored receipt IDs. Modifying unit tests to pass with the new digest length does not justify altering stored data formats or return types without human architectural approval and a migration strategy.",
+      "startedAt": "2026-12-19T11:24:44.249Z",
+      "updatedAt": "2026-12-19T11:30:35.059Z",
+      "lessonsRecalled": 0,
+      "branchName": "nightshift/sonar-aakeawh4fki6yqwgfdbv",
+      "escalationReason": "Changing `hashReceiptId` from MD5 to SHA-256 alters the public return format and stored data format of receipt digests (from 32 to 64 hex characters), breaking backward compatibility with existing stored receipt IDs. Modifying unit tests to pass with the new digest length does not justify altering stored data formats or return types without human architectural approval and a migration strategy.",
+      "completedAt": "2026-12-19T11:30:35.059Z"
+    }
+  },
+  "crashRecoveries": [
+    {
+      "detectedAt": "2026-12-19T11:30:13.853Z",
+      "resumedThreadId": "recovery-20261219T112335Z-issue-AaKEAWH4FkI6YQwgFDBV",
+      "previouslyCompletedCount": 0,
+      "note": "Recovered interrupted shift; resuming Omega checkpoint thread recovery-20261219T112335Z-issue-AaKEAWH4FkI6YQwgFDBV and skipping 0 finished issue(s)."
+    }
+  ],
+  "cyclesCompleted": 1,
+  "totalTirionInvocations": 1,
+  "totalTestsRun": 1,
+  "deadlineAt": "2026-12-19T17:24:41.750Z",
+  "idleReview": "off",
+  "createPullRequests": false,
+  "baseBranch": "main",
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-19T11:24:44.240Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "ERROR",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "3"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 3,
+      "vulnerabilities": 6,
+      "securityHotspots": 0,
+      "codeSmells": 1,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": true,
+    "openIssueCount": 10
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-19T11:30:37.186Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "ERROR",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "3"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 3,
+      "vulnerabilities": 6,
+      "securityHotspots": 0,
+      "codeSmells": 1,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 10
+  },
+  "endedAt": "2026-12-19T11:30:37.187Z"
+}

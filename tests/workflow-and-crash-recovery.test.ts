@@ -336,6 +336,93 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     expect(reportText).toContain("SEC-A");
     expect(reportText).toContain("SEC-B");
   });
+
+  it("handles workflow failure when git push fails during publish_pr step", async () => {
+    const repoDir = await createTempGitRepo();
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sonarshift-push-fail-"));
+    tmpDirs.push(workspace);
+
+    const config = loadConfig({
+      targetRepoPath: repoDir,
+      sonarProjectKey: "demo-target",
+      runsDir: path.join(workspace, "runs"),
+      stateDir: path.join(workspace, "state"),
+      durationMinutes: 5,
+      pollIntervalSeconds: 1,
+      createPullRequests: false
+    });
+
+    const git = new GitWorktreeManager(repoDir, "main", path.join(workspace, "state"));
+    git.commitAndOpenPr = async () => {
+      throw new Error(
+        "Command failed: git push -u origin x\nTo https://bot:abc123@github.com/acme/demo.git\n ! [rejected] x -> x (non-fast-forward)"
+      );
+    };
+
+    let tirionAttempts = 0;
+    const fakeTirion: TirionWorkerPort = {
+      checkVortexStatus: async () => ({ ready: true, detail: "vortex connected" }),
+      scanSecrets: async () => ({ clean: true, output: "No secrets found." }),
+      remediateIssue: async ({ worktreeDir, attempt }) => {
+        tirionAttempts += 1;
+        const content =
+          attempt === 1
+            ? "export const ALGO = 'BROKEN';\n"
+            : "export const ALGO = 'sha256';\n";
+        fs.writeFileSync(path.join(worktreeDir, "src/hash.mjs"), content, "utf8");
+        return {
+          exitCode: 0,
+          timedOut: false,
+          durationMs: 25,
+          summary: attempt === 1 ? "Initial attempt" : "Fixed with sha256",
+          vortexEnabled: true,
+          changedFiles: ["src/hash.mjs"],
+          diffAddedLines: 1,
+          diffDeletedLines: 1,
+          stderrSnippet: ""
+        };
+      }
+    };
+
+    const issue: SonarIssue = {
+      key: "PUSH-FAIL-1",
+      rule: "javascript:S4790",
+      severity: "CRITICAL",
+      type: "VULNERABILITY",
+      component: "demo-target:src/hash.mjs",
+      filePath: "src/hash.mjs",
+      line: 1,
+      message: "Make sure this weak hash algorithm is not used.",
+      tags: ["cwe"],
+      status: "OPEN"
+    };
+
+    const result = await runNightShift(config, {
+      shiftId: "shift-push-fail",
+      maxCycles: 1,
+      gitManager: git,
+      modelProvider: createDeterministicProvider(),
+      sonarClient: createFakeSonar([issue]),
+      tirionWorker: fakeTirion,
+      sleepFn: async () => undefined
+    });
+
+    const record = result.state.issues["PUSH-FAIL-1"];
+    expect(record).toBeDefined();
+    expect(record?.status).toBe("escalated");
+    expect(record?.attempts).toBe(2);
+    expect(record?.branchName).toBeTruthy();
+    expect(record?.testsPassed).toBe(true);
+    expect(record?.escalationReason).toContain("publish_pr");
+    expect(record?.escalationReason).toContain("non-fast-forward");
+    expect(record?.escalationReason).not.toContain("abc123");
+
+    const logText = fs.readFileSync(result.readableLogPath, "utf8");
+    expect(logText).toContain("workflow_failed");
+
+    const reportText = fs.readFileSync(result.morningReportPath, "utf8");
+    expect(reportText).not.toContain("discarded");
+  });
 });
 
 it.each(["interrupt", ...(process.platform === "linux" ? ["pause"] : [])])(

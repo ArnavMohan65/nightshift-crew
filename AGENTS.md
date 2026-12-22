@@ -55,6 +55,7 @@ Build **SonarShift**: an autonomous overnight **SonarQube & Security Remediation
 - `src/types.ts`, `src/config.ts` — Zod schemas, shift state, ports, environment & CLI overrides (including typed `issueKeys` allowlist via `--issue-keys` / `NIGHTSHIFT_ISSUE_KEYS`).
 - `src/agents/crew-agents.ts` — Omega agents (`triage-planner`, `security-verifier`, `morning-reporter`) guarded by Omega `secretsCheck()` on `input`, `output`, `tool_call`, and `tool_result`.
 - `src/workflow/remediation-workflow.ts` — Omega `defineWorkflow` graph (`input → triage_planner → prepare_branch → tirion_solver → verify_gate → verifier_review → evaluate_verdict → [workflowLoopEdge retry | publish_pr | escalate_issue] → output`) + `workflowToMermaid`.
+- `src/workflow/workflow-failure.ts` — `describeWorkflowFailure` turns a `failed`/`refused` Omega run into an escalation with the real failing step, redacted error, attempts, branch and gate results. The runner logs it as `workflow_failed`, and the Morning Report states whether the branch was discarded or kept (`branchDiscarded`).
 - `src/integrations/tirion-worker.ts` — Supervised headless Tirion worker (Recipe 52), JSONL/result capture, timeouts, secret scanning, and Vortex diagnostics.
 - `src/integrations/sonarqube.ts`, `src/integrations/pr-analysis.ts` — Paginated SonarCloud issues, hotspots, measures, quality gates, and direct PR/SHA analysis checks (distinguishing pending, stale, missing, and failed states).
 - `src/integrations/git-workspace.ts`, `src/guardrails/policy.ts` — Isolated git worktrees, `buildMinimalTestEnv` (strips runner secrets/tokens and isolates temp `HOME`), reviewed-tree identity binding, idempotent PR creation, `filterAllowedIssues` allowlist, priority ranking, and blast-radius enforcement.
@@ -64,11 +65,12 @@ Build **SonarShift**: an autonomous overnight **SonarQube & Security Remediation
 
 ---
 
-## 5. Branch, Verification & Repository State (Updated Dec 20, 2026)
+## 5. Branch, Verification & Repository State (Updated Dec 22, 2026)
 
 - **Main branch (`main` / `origin/main`):** Merged `refactor/streamline-shift` (`74caa5c`) and verified green CI + unmodified SonarCloud Quality Gate **`OK`** (**0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.1% overall / 88.9% new coverage**), followed by Tirion CLI-authored test expansion (`8900a9f`, session `sess_d030012ea7456b10`).
-- **Untracked local runs (preserve, DO NOT blindly stage):** `runs/shift-2026-12-18T22-18-44Z/`, `runs/shift-nightshift-v2-6h/`, and `runs/recovery-20261219T112335Z/`.
-- **Latest local verification:** Passed **63 tests in 11 files**, **94.45% line coverage** (`tirion-worker.ts` 96.42%, `cli.ts` 89.32%), `typecheck`, `build`, `tirion secrets scan .` (51/51 tracked files, 0 findings), and `git diff --check`.
+- **Untracked local run (preserve, DO NOT blindly stage):** `runs/shift-2026-12-18T22-18-44Z/`. The V2 and recovery runs are committed and immutable, like V1.
+- **Latest local verification (Dec 22):** Passed **66 tests in 11 files**, **94.14% line coverage**, `typecheck`, `build`, `tirion secrets scan .` (51/51 tracked files, 0 findings), and `git diff --check`. Replaying the real V1 failed run through `describeWorkflowFailure` returned 2 attempts, tests passed and the rejected push.
+- **Dec 22 changes:** failure-reporting fix (Tirion `sess_03f5efe299fc1da1`, refactor `sess_381e370275f55ce7`, small type cleanup by Claude Code), README disclosures, and the V2 and recovery run summaries and logs. `tirion-artifacts/` stays ignored.
 
 ### Key Development Milestones on `main`
 - `10911b0` → `21d6d89` — Streamlined polling & persistence, enforced approval, added cloud verification, bounded retries, dashboard replay, reviewed-tree publication, preflight, merge-conflict review, cached idle maintenance, `--pause-before-verify`, and hard-kill (`SIGKILL`) recovery tests.
@@ -94,12 +96,12 @@ npm test -- tests/workflow-and-crash-recovery.test.ts -t SIGKILL
 ## 6. Execution Evidence & Limits
 
 ### V1 · `runs/shift-nightshift-6h/` (Committed on `main`)
-December 18, 2026, 07:42:53–14:10:22 UTC (~6h 27m 28s). 25 cycles, 900s sleeps, 12 Tirion runs and 12 test runs, 9 autonomous PRs #2–#10, 1 escalation. PR #1 came from an earlier smoke test. Two disclosed simulated developer commits introduced work during the shift. The restart at 10:55:21 preserved 9 completed issues and produced no duplicates; it occurred during polling sleep with `resumedThreadId: null`. Target gate ended `ERROR` with 3 bugs and 6 vulnerabilities (open PRs did not modify `main`).
+December 18, 2026, 07:42:53–14:10:22 UTC (~6h 27m 28s). 25 cycles, 900s sleeps, 12 Tirion runs and 12 test runs, 9 autonomous PRs #2–#10, 1 escalation. PR #1 came from an earlier smoke test. A script pushed two simulated developer commits with planted findings (10:09, 12:15) and killed the tmux session at 10:54:58 (`runs/shift-nightshift-6h-scheduler.log`, ignored by Git). **The "escalation" of `AaKEAWH4FkI6YQwgFDBV` was not a verifier decision:** attempt 2 was APPROVED, then `git push` was rejected (non-fast-forward, PR #1 already used the branch) and the runner hid the error. The archived report's "1 attempt" and "discarded cleanly" are wrong, and its worktree is still at `.nightshift/worktrees/aakeawh4fki6yqwgfdbv`. Do not edit the archive; the README discloses this. The restart at 10:55:21 preserved 9 completed issues and produced no duplicates; it occurred during polling sleep with `resumedThreadId: null`. Target gate ended `ERROR` with 3 bugs and 6 vulnerabilities (open PRs did not modify `main`).
 
-### V2 · `runs/shift-nightshift-v2-6h/` (Untracked)
+### V2 · `runs/shift-nightshift-v2-6h/` (Committed)
 December 18 at 22:21:22 through December 19 at 04:21:23 UTC (6h 00m 01s). 67 cycles, 300s sleeps, real execution with idle review and tests. All 10 open issues already had remediation branches: 0 solver calls, 0 new PRs, 0 recoveries; 10 test executions, unchanged results reused, 5 conflict pairs. 66 of 67 review cycles succeeded (1 refresh recovered next poll); 658 of 660 cloud observations passed; all 10 final checks passed. Use as evidence of maintenance and outage handling.
 
-### Controlled Live Recovery · `runs/recovery-20261219T112335Z/` (Untracked)
+### Controlled Live Recovery · `runs/recovery-20261219T112335Z/` (Committed)
 On December 19, ran an isolated replay against `.nightshift/replay-K5JzCn/target` without a remote, using live SonarCloud, Gemini, Omega, and Tirion with `--dry-run --no-pr`. Preserve `.nightshift/replay-K5JzCn/state/recovery-20261219T112335Z-omega.sqlite` privately with its sidecar files.
 
 - Thread: `recovery-20261219T112335Z-issue-AaKEAWH4FkI6YQwgFDBV`.
@@ -113,21 +115,22 @@ On December 19, ran an isolated replay against `.nightshift/replay-K5JzCn/target
 
 ## 7. Demo Target Review Queue (`nightshift-demo-target`)
 
-Last observed `main`: `73ff8105ed4caeaf1cddba2fa84bbc27a374b5cf` after settlement feature #11 merged without new findings. Ten automation PRs were open—recheck all heads and base before decisions.
+Last observed `main`: `73ff8105ed4caeaf1cddba2fa84bbc27a374b5cf` after settlement feature #11 merged without new findings. Ten automation PRs were open at that point; see the Dec 22 status below. Recheck all heads and base before decisions.
 
 | PR | Head prefix | Review |
 |---|---|---|
-| #10 | `28e82b96` | Retry conditional simplification, candidate for review |
-| #9 | `1ec01eb7` | Export HTTPS, coordinate with #8 |
-| #8 | `089404b9` | Export digest compatibility |
-| #7 | `7ac59d60` | `Number.isNaN` refactor |
-| #6 | `8655076a` | Identical sub-expression |
-| #5 | `748d2aef` | Confirm pricing semantics |
+| #10 | `28e82b96` | **Merged.** Retry conditional simplification |
+| #9 | `1ec01eb7` | Hold: confirm the export host supports HTTPS, coordinate with #8 |
+| #8 | `089404b9` | Hold: longer digest may break stored values |
+| #7 | `7ac59d60` | **Merged.** Duplicate-transfer and `Number.isNaN` fix |
+| #6 | `8655076a` | **Closed.** Superseded by #7, which contains the same fix |
+| #5 | `748d2aef` | **Closed unmerged.** Invented a 1.5% enterprise fee (was 2.9%) and a test asserting it |
 | #4 | `22b85a86` | Hold for TLS verification review |
-| #3 | `44fbd9d1` | Session nonce randomness, candidate for review |
-| #2 | `a0770630` | Encryption format and migration review |
+| #3 | `44fbd9d1` | **Merged.** Session nonce randomness |
+| #2 | `a0770630` | Hold: changes encryption format and return type (string to object) |
 | #1 | `1b97eac7` | Hold for the same receipt digest risk seen in recovery |
 
+- **Status (Dec 22):** user approved. Merged #3, #7 and #10 (tested together: 20/20 tests). Closed #5 (invented fee) and #6 (superseded) with explanations. #1, #2, #4, #8 and #9 stay open on hold.
 - **Known conflicts:** `#9/#8` in `tests/export-report.test.js`; `#7/#6` in `src/auth-token.js` and `tests/ledger.test.js`; `#7/#2`, `#6/#2`, and `#4/#2` in `tests/ledger.test.js`.
 - Local disposable tests passed for `#10` alone and `#10` with `#3`. Refresh refs, inspect exact diffs and cloud checks, retest combined changes, seek human approval, and measure subsequent `main` analysis.
 
@@ -170,6 +173,7 @@ Last observed `main`: `73ff8105ed4caeaf1cddba2fa84bbc27a374b5cf` after settlemen
   - **Quality Gate:** `NONE` → **`OK` (PASSED)** · **Bugs:** **`9 → 4` (`-5`)** · **Code Smells:** **`200 → 197` (`-3`)** · **Vulnerabilities:** `4 → 4` · **Hotspots:** `0`.
   - **Tests:** **`2,104 / 2,104` passing across 134 suites** (+4 new regression tests added by Tirion).
   - **Merged & Confirmed `CLOSED / FIXED`:** PR #1 (`S7737` ×2), PR #3 (`S2871` CRITICAL BUG), PR #4 (`S3923` MAJOR BUG), PR #5 (`S8786` MAJOR ReDoS), PR #6 (`S4335` CRITICAL BUG ×2), PR #8 (`S9383` MAJOR BUG; Omega recalled 2 cross-shift lessons).
+  - **PR #3 regression (found Dec 22):** `localeCompare` returns 0 for canonically equivalent keys, so `uniqueItems` accepted duplicates it previously rejected (reproduced before/after). Fixed by Tirion `sess_769f140bfcbea177` with a code-unit comparator and regression test: **2,105 tests in 134 files pass**, secrets clean. Pushed to `main` as `1a7c06a`.
   - **Honest Holds (Verified via `review-prs --test`):** PR #7 (`S6544`, flagged `Hold` — SonarCloud PR Gate caught `ERROR` in Tirion's extra `shouldRun instanceof Promise` branch at `schemas.ts:253`); PR #2 (`S1523` CRITICAL VULN, flagged `Review` — added JIT hardening, held because `new Function` is intentional in Zod's JIT compiler).
 
 ---
@@ -182,9 +186,11 @@ Last observed `main`: `73ff8105ed4caeaf1cddba2fa84bbc27a374b5cf` after settlemen
 4. **[DONE] Merge `refactor/streamline-shift` & resolve Zod fixture blocker:** `nightshift-crew` `main` passed CI + unmodified SonarCloud Quality Gate `OK` (`89.1%` coverage, 0 issues); `zod-pilot` fixture `4124002` merged.
 5. **[DONE] Scoped Zod Pilot Execution & Measurement:** **8/9 (`88.9%`)** fixable `src/v4` findings confirmed `CLOSED / FIXED` on SonarCloud `main` (`835dd2e`, Quality Gate `OK`, 2,104/2,104 tests passing) + 2 honest holds (`#7`, `#2`).
 6. **[DONE] Tirion Build Proof & Repo Docs Polish:** Added Tirion CLI-authored unit tests (`8900a9f`, `sess_d030012ea7456b10`, 63 tests / 94.45% local line coverage) and updated `README.md` & `AGENTS.md` with verified Zod benchmark results.
-7. **[FINAL] Demo Video, Social Post & Submission (Due Dec 23, 11:59 PM IST):**
+7. **[IN PROGRESS] "Safe to merge" gate:** open PRs as drafts; mark ready only when SonarQube passes on the exact commit and no risky change is flagged; otherwise keep the draft on hold with the reason in the Morning Report. Never auto-merge.
+8. **[FINAL] Demo Video, Social Post & Submission (Due Dec 23, 11:59 PM IST):**
    - Record ≤ 3-minute demo video: problem (0–20s), building with Tirion (20–40s), agent handoffs (40–65s), genuine live kill & checkpoint recovery (65–105s), autonomous PRs & honest holds (105–135s), overnight 6h27m + real Zod 4.6.7 benchmark evidence (135–165s), morning report & dashboard (165–180s). Label each run clearly—never splice into a false continuous timeline.
-   - Publish social post (X/LinkedIn) mentioning Sonar + Future AGI + WeMakeDevs (`future-agi/omega` already starred) and submit the official hackathon form.
+   - The video must show Tirion building the project, the agents running and the pull-the-plug test. The form also needs the feedback form on Tirion and Omega.
+   - Publish social posts on both X and LinkedIn tagging Sonar + Future AGI + WeMakeDevs (`future-agi/omega` already starred) and submit the official hackathon form.
 
 Example Zod pilot preflight command (does not launch a shift):
 ```bash

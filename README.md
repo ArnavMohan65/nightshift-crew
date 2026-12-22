@@ -17,10 +17,11 @@ SonarShift polls SonarQube Cloud, ranks findings, and dispatches **Sonar Tirion 
 
 | Category | Verified Result | Direct Evidence |
 |---|---|---|
-| **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.6% Coverage** · 63 Vitest tests (94.45% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
+| **Submission Repo Gate** | Unmodified SonarQube Cloud Quality Gate **`OK`** · **0 Bugs, 0 Vulns, 0 Hotspots, 0 Smells, 0.0% Dup, 89.6% Coverage** · 66 Vitest tests (94.1% local line cov) | [SonarCloud Dashboard](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) · [Tirion CLI Commit `8900a9f`](https://github.com/ArnavMohan65/nightshift-crew/commit/8900a9f) |
 | **Real-World Zod v4.6.7 Benchmark** | **8 of 9 (`88.9%`)** fixable `src/v4` bugs & smells confirmed **`CLOSED / FIXED`** on SonarCloud (incl. 3 CRITICAL bugs + 1 MAJOR ReDoS) · **2,104/2,104 tests passing** · 2 risky PRs honestly held | [`ArnavMohan65/zod-pilot`](https://github.com/ArnavMohan65/zod-pilot) · [Zod SonarCloud Gate `OK`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_zod-pilot) |
-| **6h 27m Unattended Shift** | **`6h 27m 28s`** overnight run across 25 cycles opening 9 autonomous PRs + 1 honest escalation + mid-shift recovery (0 duplicate PRs) | [Live Replay Dashboard](https://arnavmohan65.github.io/nightshift-crew/) · [Morning Report](./runs/shift-nightshift-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-6h/run.log) |
-| **Pull-the-Plug Crash Recovery** | Synchronous Omega `SqliteWorkflowRunStore` checkpointing (`durability: "sync"`) survives live `SIGKILL` without repeating completed Tirion work | [SIGKILL Integration Tests](./tests/workflow-and-crash-recovery.test.ts) |
+| **6h 27m Unattended Shift (V1)** | **`6h 27m 28s`** across 25 cycles, opening 9 PRs. One further approved fix was lost to a rejected `git push`. Includes a scripted kill and restart at 3h 12m (0 duplicate PRs) | [Live Replay Dashboard](https://arnavmohan65.github.io/nightshift-crew/) · [Morning Report](./runs/shift-nightshift-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-6h/run.log) |
+| **6h Uninterrupted Shift (V2)** | **`6h 00m 01s`** in one process across 67 cycles. Every finding already had a PR, so it made no new fixes: it re-checked 10 open PRs, found 5 conflict pairs and rode out one failed refresh | [Morning Report](./runs/shift-nightshift-v2-6h/MORNING_REPORT.md) · [Run Log](./runs/shift-nightshift-v2-6h/run.log) |
+| **Pull-the-Plug Crash Recovery** | Synchronous Omega `SqliteWorkflowRunStore` checkpointing (`durability: "sync"`) survives live `SIGKILL` without repeating completed Tirion work | [Live recovery log](./runs/recovery-20261219T112335Z/run.log) · [SIGKILL Integration Tests](./tests/workflow-and-crash-recovery.test.ts) |
 
 ---
 
@@ -96,7 +97,7 @@ To prove SonarShift works on real production code beyond a demo app, we evaluate
 | PR | Issue Key | Rule & Severity | File | Diff | Outcome |
 |---|---|---|---|---|---|
 | [#1](https://github.com/ArnavMohan65/zod-pilot/pull/1) | `AaKOYPClJ7EgO8WEgFJt` + `...FJ1` | `S7737` MINOR Smell (×2) | `src/v4/core/json-schema-generator.ts`, `to-json-schema.ts` | `+23/-2` | **Merged · Confirmed `CLOSED / FIXED`** |
-| [#3](https://github.com/ArnavMohan65/zod-pilot/pull/3) | `AaKOYPBvJ7EgO8WEgFJj` | `S2871` **CRITICAL BUG** | `src/v4/classic/from-json-schema.ts` | `+8/-1` | **Merged · Confirmed `CLOSED / FIXED`** |
+| [#3](https://github.com/ArnavMohan65/zod-pilot/pull/3) | `AaKOYPBvJ7EgO8WEgFJj` | `S2871` **CRITICAL BUG** | `src/v4/classic/from-json-schema.ts` | `+8/-1` | **Merged · Confirmed `CLOSED / FIXED`**, but introduced a regression (see below) |
 | [#4](https://github.com/ArnavMohan65/zod-pilot/pull/4) | `AaKOYPB8J7EgO8WEgFJk` | `S3923` **MAJOR BUG** | `src/v4/locales/he.ts` | `+10/-1` | **Merged · Confirmed `CLOSED / FIXED`** |
 | [#5](https://github.com/ArnavMohan65/zod-pilot/pull/5) | `AaKOYPDMJ7EgO8WEgFJ0` | `S8786` **MAJOR ReDoS** | `src/v4/core/util.ts` | `+14/-1` | **Merged · Confirmed `CLOSED / FIXED`** |
 | [#6](https://github.com/ArnavMohan65/zod-pilot/pull/6) | `AaKOYPDCJ7EgO8WEgFJw` + `...FJx` | `S4335` **CRITICAL BUG** (×2) | `src/v4/core/schemas.ts` | `+10/-2` | **Merged · Confirmed `CLOSED / FIXED`** |
@@ -104,22 +105,27 @@ To prove SonarShift works on real production code beyond a demo app, we evaluate
 | [#7](https://github.com/ArnavMohan65/zod-pilot/pull/7) | `AaKOYPDCJ7EgO8WEgFJu` | `S6544` MAJOR BUG | `src/v4/core/schemas.ts` | `+39/-2` | **Held (`review-prs`: Hold)** — SonarCloud PR Gate caught `ERROR` (`S6544`) in an extra branch |
 | [#2](https://github.com/ArnavMohan65/zod-pilot/pull/2) | `AaKOYPDgJ7EgO8WEgFJ2` | `S1523` CRITICAL VULN | `src/v4/core/compile.ts` | `+19/-1` | **Held (Human Review)** — Added JIT hardening, but `new Function` is intentional in Zod's JIT compiler |
 
+- **What these findings were:** Severities are SonarQube's labels. Most fixes removed redundant code or tightened types (`S3923`, `S4335`, `S9383`, `S7737`) and did not change behavior users would notice.
+- **A regression we caught afterwards:** PR #3 satisfied `S2871` with `localeCompare`, which treats distinct keys such as `"\u00e9"` and `"e\u0301"` as equal. `uniqueItems` then accepted some duplicates it used to reject. All tests and the Quality Gate passed. A later review found it, and Tirion (`sess_769f140bfcbea177`) replaced it with a code-unit comparison plus a regression test (2,105 tests passing).
 - **Benchmark Disclosures:** One pre-benchmark fixture commit (`4124002`) replaced a third-party URL userinfo fixture in `src/v4/classic/tests/string.test.ts:406` with `example.com` so the unmodified `tirion secrets scan .` scanner could run cleanly; 3 of 137 classic test suites (`redos`, `file`, `to-json-schema`) were omitted due to optional dev dependencies not bundled in the npm package snapshot.
 
 ---
 
 ## Verified 6-Hour Overnight Shift Results
 
-SonarShift completed an unattended **`6h 27m 28s`** overnight shift (**`shift-nightshift-6h`**, `2026-12-18T07:42:53Z` → `2026-12-18T14:10:31Z`) against [`ArnavMohan65/nightshift-demo-target`](https://github.com/ArnavMohan65/nightshift-demo-target):
+SonarShift completed an unattended **`6h 27m 28s`** overnight shift (**`shift-nightshift-6h`**, `2026-12-18T07:42:53Z` → `2026-12-18T14:10:22Z`) against [`ArnavMohan65/nightshift-demo-target`](https://github.com/ArnavMohan65/nightshift-demo-target):
 
-- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.6% Coverage** (unmodified Sonar way Quality Gate; 63 Vitest tests, 94.45% local line coverage, including [Tirion CLI-authored tests](./tests/tirion-cli-worker.test.ts) from session `sess_d030012ea7456b10`)
+- **Main Repo SonarQube Cloud Quality Gate:** [`PASSED (OK)`](https://sonarcloud.io/summary/new_code?id=ArnavMohan65_nightshift-crew) — **0 Bugs, 0 Vulnerabilities, 0 Security Hotspots, 0 Code Smells, 0.0% Duplication, 89.6% Coverage** (unmodified Sonar way Quality Gate; 66 Vitest tests, 94.1% local line coverage, including [Tirion CLI-authored tests](./tests/tirion-cli-worker.test.ts) from session `sess_d030012ea7456b10`)
 - **Morning Handover Report:** [`runs/shift-nightshift-6h/MORNING_REPORT.md`](./runs/shift-nightshift-6h/MORNING_REPORT.md)
 - **Full 6-Hour Timestamped Logs:** [`runs/shift-nightshift-6h/run.log`](./runs/shift-nightshift-6h/run.log) | [`runs/shift-nightshift-6h/run.jsonl`](./runs/shift-nightshift-6h/run.jsonl)
-- **Pull Requests Opened Autonomously:** **9 locally verified PRs** opened during the 6-hour shift ([PR #2](https://github.com/ArnavMohan65/nightshift-demo-target/pull/2) – [PR #10](https://github.com/ArnavMohan65/nightshift-demo-target/pull/10), plus [PR #1](https://github.com/ArnavMohan65/nightshift-demo-target/pull/1) from the initial smoke test), proposing fixes for CRITICAL/MAJOR vulnerabilities (`S5542`, `S4790`, `S2245`, `S5332`), bugs (`S3923`, `S1764`), and code smells (`S6679`), each with regression tests + `tirion secrets scan .` + blast-radius checks.
-- **Target outcome:** The target branch ended at `ERROR` with 3 bugs and 6 vulnerabilities. The shift escalated one critical finding. Open PRs are proposals and do not change the target branch metrics.
-- **Restart evidence:** The [shift ledger](./runs/shift-nightshift-6h/state.json) records nine completed issues preserved at `10:55:21Z` and no active thread at restart. A separate [integration test](./tests/workflow-and-crash-recovery.test.ts) interrupts a workflow after the simulated Tirion step and checks that resume skips that step using real Omega SQLite checkpoints.
+- **Pull Requests Opened Autonomously:** **9 PRs that passed local checks** opened during the 6-hour shift ([PR #2](https://github.com/ArnavMohan65/nightshift-demo-target/pull/2) – [PR #10](https://github.com/ArnavMohan65/nightshift-demo-target/pull/10), plus [PR #1](https://github.com/ArnavMohan65/nightshift-demo-target/pull/1) from the initial smoke test), proposing fixes for CRITICAL/MAJOR vulnerabilities (`S5542`, `S4790`, `S2245`, `S5332`), bugs (`S3923`, `S1764`), and code smells (`S6679`), each with regression tests + `tirion secrets scan .` + blast-radius checks.
+- **Target outcome:** The target branch ended at `ERROR` with 3 bugs and 6 vulnerabilities. Open PRs are proposals and do not change the target branch metrics. After human review on Dec 22 we merged #3, #7 and #10, closed #5 (invented fee) and #6 (superseded by #7), and kept #1, #2, #4, #8 and #9 on hold.
+- **The V1 "escalation" was a failed push:** The verifier approved a fix for `S4790` in `src/crypto.js` on attempt 2, then `git push` was rejected because PR #1 already used that branch. The runner hid the error, so the archived report wrongly says one attempt and "branch discarded cleanly". The archived files are unchanged. Tirion has since fixed the reporting (`src/workflow/workflow-failure.ts`), so a failed step is now logged and reported with its real cause.
+- **A wrong fix the checks missed:** [PR #5](https://github.com/ArnavMohan65/nightshift-demo-target/pull/5) cleared an identical-branches warning by changing the enterprise fee from 2.9% to an invented 1.5%, with a test asserting the new number. Tests, the verifier and SonarQube all passed it. We closed it unmerged. It is why every PR needs a human reviewer.
+- **Live recovery evidence:** In a separate run we killed the process with `SIGKILL` after Tirion finished and before verification. A new process resumed the same Omega thread and went straight to verification, with 1 Tirion call in total ([log](./runs/recovery-20261219T112335Z/run.log)).
+- **V1 restart evidence:** The [shift ledger](./runs/shift-nightshift-6h/state.json) records nine completed issues preserved at `10:55:21Z` and no active thread at restart. A separate [integration test](./tests/workflow-and-crash-recovery.test.ts) interrupts a workflow after the simulated Tirion step and checks that resume skips that step using real Omega SQLite checkpoints.
 - **Live Self-Healing & Cross-Shift Memory:** Exercised Omega’s `workflowLoopEdge` retry loop (PR #6 passed on attempt 2 after Verifier feedback) and `FileMemoryStore` cross-shift lesson recall across 7 cycles.
-- **Transparency Note:** Two simulated developer commits (Wave 1 at `10:09Z` and Wave 2 at `12:15Z`) were pushed to `nightshift-demo-target` during the 6-hour shift to prove real continuous mid-shift detection, SonarQube Cloud scanning, and autonomous remediation across the full window.
+- **What was staged in V1:** `nightshift-demo-target` is a sample app we wrote with deliberate SonarQube findings. During the shift, a script pushed two simulated developer commits containing planted findings (`10:09Z`: `S4790` and `S5332`; `12:15Z`: `S3923`). The same script killed the runner at `10:54:58Z`, while it was sleeping between cycles, and restarted it about 20 seconds later. Nobody touched the crew during the run. The fixes, PRs and logs are real. For findings we did not plant, see the Zod benchmark.
 
 ---
 
@@ -174,7 +180,15 @@ Open the printed HTML file locally. The dashboard lives under the state director
 | `npm run nightshift -- status <shiftId>` | Prints safe non-sensitive durable shift summary |
 | `npm run nightshift -- report <shiftId>` | Regenerates `runs/<shiftId>/MORNING_REPORT.md` |
 | `npm run diagram` | Exports the live Omega `workflowToMermaid` diagram |
-| `npm run test:coverage` | Runs all 63 unit, integration, retry-loop, escalation, cron, memory, and `SIGKILL` recovery tests |
+| `npm run test:coverage` | Runs all 66 unit, integration, retry-loop, escalation, cron, memory, and `SIGKILL` recovery tests |
+
+---
+
+## How We Built It & AI Tools Used
+
+- **Sonar Tirion** is the only agent that writes fixes at runtime, for every PR above. We also used it on this repository and the benchmark: `sess_d030012ea7456b10` (worker tests), `sess_03f5efe299fc1da1` and `sess_381e370275f55ce7` (failure reporting), and `sess_769f140bfcbea177` (Zod regression fix).
+- **Other AI tools:** Codex, Claude Code and Gemini/Antigravity were used for code, tests, review and documentation.
+- **Runtime model:** Gemini 3.5 Flash powers the Omega agents and Tirion.
 
 ---
 

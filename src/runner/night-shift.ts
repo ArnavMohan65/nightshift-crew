@@ -26,6 +26,7 @@ import {
   createRemediationWorkflow,
   extractWorkflowOutcome
 } from "../workflow/remediation-workflow.js";
+import { describeWorkflowFailure } from "../workflow/workflow-failure.js";
 
 export interface NightShiftRunOptions {
   shiftId?: string;
@@ -207,7 +208,22 @@ async function executeSingleIssue(params: {
     return;
   }
 
-  const outcome = extractWorkflowOutcome(runOutput.output, params.issue);
+  const isFailedOrRefused = runOutput.status === "failed" || runOutput.status === "refused";
+  const outcome = isFailedOrRefused
+    ? describeWorkflowFailure(runOutput, params.issue)
+    : extractWorkflowOutcome(runOutput.output, params.issue);
+
+  if (isFailedOrRefused) {
+    const escalationReason = outcome.escalationReason ?? outcome.summary;
+    params.store.log(
+      "ERROR",
+      "workflow_failed",
+      escalationReason,
+      { reason: escalationReason, runStatus: runOutput.status },
+      { issueKey: params.issue.key, threadId: params.threadId }
+    );
+  }
+
   const completedAt = new Date().toISOString();
   const updated: IssueExecutionRecord = {
     ...record,
@@ -215,7 +231,8 @@ async function executeSingleIssue(params: {
     analysis: outcome.prUrl ? undefined : record.analysis,
     status: outcome.outcome,
     attempts: Math.max(record.attempts, outcome.attempts),
-    branchName: outcome.branchName,
+    branchName: outcome.branchName || record.branchName,
+    branchDiscarded: outcome.branchDiscarded,
     commitSha: outcome.commitSha ?? record.commitSha,
     prUrl: outcome.prUrl ?? record.prUrl,
     changedFiles: outcome.changedFiles,

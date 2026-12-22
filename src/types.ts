@@ -129,6 +129,7 @@ export interface IssueExecutionRecord {
   attempts: number;
   lessonsRecalled?: number;
   branchName?: string;
+  branchDiscarded?: boolean;
   prUrl?: string;
   analysis?: import("./integrations/pr-analysis.js").PrAnalysis;
   commitSha?: string;

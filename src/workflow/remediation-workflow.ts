@@ -67,6 +67,7 @@ export interface RemediationWorkflowResult {
   secretsClean: boolean;
   summary: string;
   escalationReason?: string;
+  branchDiscarded?: boolean;
 }
 
 function stripCodeFence(text: string): string {
@@ -599,7 +600,8 @@ export function createRemediationWorkflow(deps: RemediationWorkflowDeps): OmegaW
         testsPassed: gate.testsPassed,
         secretsClean: gate.secretsClean,
         summary: `Escalated after ${attempt} attempt(s): ${verdict.reasoning}`,
-        escalationReason: verdict.reasoning
+        escalationReason: verdict.reasoning,
+        branchDiscarded: true
       };
 
       deps.store.log("WARN", "escalate_issue", outcome.summary, {
