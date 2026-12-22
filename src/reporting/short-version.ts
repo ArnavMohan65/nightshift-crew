@@ -1,9 +1,22 @@
-import type { IssueExecutionRecord, ShiftState } from "../types.js";
+import type { IssueExecutionRecord, ShiftState, SonarSnapshot } from "../types.js";
 import { formatDuration } from "./format-duration.js";
 import { needsHold } from "../runner/review.js";
 
 function plural(count: number, singular: string, pluralStr: string): string {
   return `${count} ${count === 1 ? singular : pluralStr}`;
+}
+
+function joinNatural(parts: readonly string[]): string {
+  if (parts.length === 0) {
+    return "";
+  }
+  if (parts.length === 1) {
+    return parts[0]!;
+  }
+  if (parts.length === 2) {
+    return `${parts[0]} and ${parts[1]}`;
+  }
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
 function formatRule(rule: string): string {
@@ -195,7 +208,43 @@ function collectLocalVerified(
   }
 }
 
-function collectNeedsYouItems(state: ShiftState): string[] {
+function formatGateFailingLine(snapshot: SonarSnapshot): string {
+  const m = snapshot.metrics;
+  const parts: string[] = [];
+  if (m.bugs > 0) {
+    parts.push(plural(m.bugs, "bug", "bugs"));
+  }
+  if (m.vulnerabilities > 0) {
+    parts.push(plural(m.vulnerabilities, "vulnerability", "vulnerabilities"));
+  }
+  if (m.securityHotspots > 0) {
+    parts.push(plural(m.securityHotspots, "hotspot to review", "hotspots to review"));
+  }
+  if (m.codeSmells > 0) {
+    parts.push(plural(m.codeSmells, "code smell", "code smells"));
+  }
+
+  if (parts.length === 0) {
+    return "- SonarQube's gate is failing. Check its conditions.";
+  }
+
+  return `- SonarQube's gate is failing. Still open: ${joinNatural(parts)}.`;
+}
+
+function collectSonarStatusLine(state: ShiftState): string | null {
+  if (state.finalSnapshot) {
+    if (state.finalSnapshot.qualityGateStatus === "ERROR") {
+      return formatGateFailingLine(state.finalSnapshot);
+    }
+    return null;
+  }
+  if (state.status !== "failed") {
+    return "- SonarQube could not be read, so the state of the code is unknown.";
+  }
+  return null;
+}
+
+function collectNeedsYouItems(state: ShiftState): { items: string[]; sonarLine: string | null } {
   const records = getPriorityRecords(state);
   const items: string[] = [];
   const seen = new Set<string>();
@@ -203,14 +252,20 @@ function collectNeedsYouItems(state: ShiftState): string[] {
   collectFailedOrInProgress(state, records, seen, items);
   collectHoldAndEscalated(records, seen, items);
   collectReviewItems(state, items);
+
+  const sonarLine = collectSonarStatusLine(state);
+  if (sonarLine) {
+    items.push(sonarLine);
+  }
+
   collectPendingAndReady(records, seen, items);
   collectLocalVerified(records, seen, items);
 
-  return items;
+  return { items, sonarLine };
 }
 
 function renderNeedsYou(state: ShiftState): string[] {
-  const items = collectNeedsYouItems(state);
+  const { items, sonarLine } = collectNeedsYouItems(state);
   if (items.length === 0) {
     return ["Nothing. Enjoy your coffee."];
   }
@@ -218,7 +273,11 @@ function renderNeedsYou(state: ShiftState): string[] {
     return items;
   }
   const remaining = items.length - 5;
-  return [...items.slice(0, 5), `- and ${remaining} more below`];
+  let shown = items.slice(0, 5);
+  if (sonarLine && !shown.includes(sonarLine)) {
+    shown = [...items.slice(0, 4), sonarLine];
+  }
+  return [...shown, `- and ${remaining} more below`];
 }
 
 function collectRecordTrouble(records: IssueExecutionRecord[]): string[] {

@@ -17,6 +17,19 @@ function makeBaseState(overrides: Partial<ShiftState> = {}): ShiftState {
     cyclesCompleted: 10,
     totalTirionInvocations: 5,
     totalTestsRun: 5,
+    finalSnapshot: {
+      capturedAt: "2026-12-18T06:27:00Z",
+      projectKey: "test-project",
+      qualityGateStatus: "OK",
+      conditions: [],
+      metrics: {
+        bugs: 0,
+        vulnerabilities: 0,
+        securityHotspots: 0,
+        codeSmells: 0
+      },
+      openIssueCount: 0
+    },
     ...overrides
   };
 }
@@ -415,5 +428,144 @@ describe("short-version morning report section", () => {
     const reasonText = escalationLine.split("— ")[1] ?? "";
     expect(reasonText.length).toBeLessThanOrEqual(200);
     expect(reasonText.endsWith("…")).toBe(true);
+  });
+
+  it("reports failing gate with mixed counts in Needs You", () => {
+    const state = makeBaseState({
+      finalSnapshot: {
+        capturedAt: "2026-12-18T06:27:00Z",
+        projectKey: "test-project",
+        qualityGateStatus: "ERROR",
+        conditions: [],
+        metrics: {
+          bugs: 1,
+          vulnerabilities: 5,
+          securityHotspots: 2,
+          codeSmells: 3
+        },
+        openIssueCount: 11
+      }
+    });
+    const lines = renderShortVersion(state);
+    const text = lines.join("\n");
+    expect(text).toContain(
+      "- SonarQube's gate is failing. Still open: 1 bug, 5 vulnerabilities, 2 hotspots to review and 3 code smells."
+    );
+    expect(text).not.toContain("Nothing. Enjoy your coffee.");
+  });
+
+  it("reports failing gate with a single bug", () => {
+    const state = makeBaseState({
+      finalSnapshot: {
+        capturedAt: "2026-12-18T06:27:00Z",
+        projectKey: "test-project",
+        qualityGateStatus: "ERROR",
+        conditions: [],
+        metrics: {
+          bugs: 1,
+          vulnerabilities: 0,
+          securityHotspots: 0,
+          codeSmells: 0
+        },
+        openIssueCount: 1
+      }
+    });
+    const lines = renderShortVersion(state);
+    const text = lines.join("\n");
+    expect(text).toContain("- SonarQube's gate is failing. Still open: 1 bug.");
+  });
+
+  it("reports failing gate when all snapshot metrics are zero", () => {
+    const state = makeBaseState({
+      finalSnapshot: {
+        capturedAt: "2026-12-18T06:27:00Z",
+        projectKey: "test-project",
+        qualityGateStatus: "ERROR",
+        conditions: [],
+        metrics: {
+          bugs: 0,
+          vulnerabilities: 0,
+          securityHotspots: 0,
+          codeSmells: 0
+        },
+        openIssueCount: 0
+      }
+    });
+    const lines = renderShortVersion(state);
+    const text = lines.join("\n");
+    expect(text).toContain("- SonarQube's gate is failing. Check its conditions.");
+  });
+
+  it("does not report failing gate when status is OK even with open findings", () => {
+    const state = makeBaseState({
+      finalSnapshot: {
+        capturedAt: "2026-12-18T06:27:00Z",
+        projectKey: "test-project",
+        qualityGateStatus: "OK",
+        conditions: [],
+        metrics: {
+          bugs: 2,
+          vulnerabilities: 1,
+          securityHotspots: 0,
+          codeSmells: 4
+        },
+        openIssueCount: 7
+      }
+    });
+    const lines = renderShortVersion(state);
+    const text = lines.join("\n");
+    expect(text).not.toContain("gate is failing");
+  });
+
+  it("reports unknown state when finalSnapshot is missing for a non-failed shift", () => {
+    const state = makeBaseState({
+      finalSnapshot: undefined
+    });
+    const lines = renderShortVersion(state);
+    const text = lines.join("\n");
+    expect(text).toContain(
+      "- SonarQube could not be read, so the state of the code is unknown."
+    );
+    expect(text).not.toContain("Nothing. Enjoy your coffee.");
+  });
+
+  it("keeps failing gate line among the 5 shown when there are more than 5 items", () => {
+    const issues: Record<string, IssueExecutionRecord> = {};
+    for (let i = 1; i <= 6; i++) {
+      const key = `ISSUE-${i}`;
+      issues[key] = makeRecord({
+        issueKey: key,
+        rule: `typescript:S10${i}`,
+        filePath: `src/hold${i}.ts`,
+        mergeGate: "hold",
+        riskFlags: ["risk flag"]
+      });
+    }
+    const state = makeBaseState({
+      issues,
+      finalSnapshot: {
+        capturedAt: "2026-12-18T06:27:00Z",
+        projectKey: "test-project",
+        qualityGateStatus: "ERROR",
+        conditions: [],
+        metrics: {
+          bugs: 1,
+          vulnerabilities: 5,
+          securityHotspots: 0,
+          codeSmells: 0
+        },
+        openIssueCount: 6
+      }
+    });
+    const lines = renderShortVersion(state);
+    const text = lines.join("\n");
+    expect(text).toContain("- and 2 more below");
+    const needsYouSection = text.slice(
+      text.indexOf("### Needs you"),
+      text.indexOf("### What went wrong")
+    );
+    expect(needsYouSection).toContain(
+      "- SonarQube's gate is failing. Still open: 1 bug and 5 vulnerabilities."
+    );
   });
 });
