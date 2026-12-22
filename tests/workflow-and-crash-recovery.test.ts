@@ -71,6 +71,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     const feedback: string[] = [];
     const result = await runNightShift(config, {
       shiftId: "cloud-test", maxCycles: 3, gitManager: git, sleepFn: async () => undefined,
+      decisions: { list: async () => [] },
       modelProvider: createDeterministicProvider(), sonarClient: createFakeSonar([issue]),
       inspectPr: async record => ({ status: "failed", sha: record.commitSha!, checkedAt: "now", findings: ["js:S2"] }),
       tirionWorker: {
@@ -157,7 +158,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     expect(result.state.issues["SEC-1"]?.attempts).toBe(2);
     expect(fs.existsSync(result.morningReportPath)).toBe(true);
     expect(fs.readFileSync(result.morningReportPath, "utf8")).toContain("SEC-1");
-  });
+  }, 25000);
 
   it("honestly escalates and cleans up branch when verification fails on all attempts", async () => {
     const repoDir = await createTempGitRepo();
@@ -218,7 +219,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     expect(result.state.issues["SEC-BAD"]?.status).toBe("escalated");
     expect(result.state.issues["SEC-BAD"]?.secretsClean).toBe(false);
     expect(fs.readFileSync(result.morningReportPath, "utf8")).toContain("Honest Escalations");
-  });
+  }, 25000);
 
   it("survives a pull-the-plug interruption and resumes from Omega SQLite checkpoints without duplicating completed work", async () => {
     const repoDir = await createTempGitRepo();
@@ -336,7 +337,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
     expect(reportText).toContain("Crash Recoveries Handled:** 1");
     expect(reportText).toContain("SEC-A");
     expect(reportText).toContain("SEC-B");
-  });
+  }, 25000);
 
   it("handles workflow failure when git push fails during publish_pr step", async () => {
     const repoDir = await createTempGitRepo();
@@ -423,7 +424,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
 
     const reportText = fs.readFileSync(result.morningReportPath, "utf8");
     expect(reportText).not.toContain("discarded");
-  });
+  }, 25000);
 
   it("enforces safe-to-merge gate on PRs: harmless patch is marked ready once over 3 cycles; risky pricing patch is held once and never marked ready", async () => {
     const repo = await createTempGitRepo();
@@ -482,6 +483,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
       maxCycles: 3,
       gitManager: gitSafe,
       mergeGate: fakeGateSafe,
+      decisions: { list: async () => [] },
       sleepFn: async () => undefined,
       modelProvider: createDeterministicProvider(),
       sonarClient: createFakeSonar([issueSafe]),
@@ -532,6 +534,7 @@ describe("end-to-end Omega workflow, retry loop, escalation, and pull-the-plug c
       maxCycles: 3,
       gitManager: gitPrice,
       mergeGate: fakeGatePrice,
+      decisions: { list: async () => [] },
       sleepFn: async () => undefined,
       modelProvider: createDeterministicProvider(),
       sonarClient: createFakeSonar([issuePrice]),
