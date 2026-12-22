@@ -11,12 +11,40 @@ const check = { app: { slug: "sonarcloud" }, head_sha: sha, status: "completed",
   conclusion: "success", details_url: "https://sonarcloud.io/dashboard?id=demo&pullRequest=4" };
 
 it.each([
-  [{}, "passed"], [{ conclusion: "failure" }, "failed"], [{ status: "queued" }, "pending"],
-  [{ conclusion: "neutral" }, "unavailable"], [{ head_sha: "old" }, "unavailable"],
-  [{ app: { slug: "other" } }, "unavailable"], [{ details_url: "https://example.org" }, "unavailable"]
+  [{ app: { slug: "sonarcloud" } }, "passed"],
+  [{ app: { slug: "sonarcloud" }, conclusion: "failure" }, "failed"],
+  [{ app: { slug: "sonarcloud" }, status: "queued" }, "pending"],
+  [{ app: { slug: "sonarqubecloud" } }, "passed"],
+  [{ app: { slug: "sonarqubecloud" }, conclusion: "failure" }, "failed"],
+  [{ app: { slug: "sonarqubecloud" }, status: "queued" }, "pending"],
+  [{ conclusion: "neutral" }, "unavailable"],
+  [{ head_sha: "old" }, "unavailable"],
+  [{ app: { slug: "other" } }, "unavailable"],
+  [{ app: { slug: "sonarqubecloud-fake" } }, "unavailable"],
+  [{ app: { slug: "SonarQubeCloud" } }, "unavailable"],
+  [{ details_url: "https://example.org" }, "unavailable"]
 ])("checks Sonar identity and revision %j", async (delta, expected) => {
   const api = vi.fn().mockResolvedValueOnce(pr).mockResolvedValueOnce({ check_runs: [{ ...check, ...delta }] }).mockResolvedValueOnce(pr);
   expect((await inspectPr(item, "demo", api)).status).toBe(expected);
+});
+
+it("uses matching sonarqubecloud check without calling cloud fallback", async () => {
+  const sqCheck = { ...check, app: { slug: "sonarqubecloud" } };
+  const api = vi.fn().mockResolvedValueOnce(pr).mockResolvedValueOnce({ check_runs: [sqCheck] }).mockResolvedValueOnce(pr);
+  const lookup = vi.fn();
+  const res = await inspectPr(item, "demo", api, lookup);
+  expect(res.status).toBe("passed");
+  expect(res.source).toBe("GitHub");
+  expect(lookup).not.toHaveBeenCalled();
+});
+
+it("returns unavailable when both sonarcloud and sonarqubecloud report matching checks", async () => {
+  const check1 = { ...check, app: { slug: "sonarcloud" } };
+  const check2 = { ...check, app: { slug: "sonarqubecloud" } };
+  const api = vi.fn().mockResolvedValueOnce(pr).mockResolvedValueOnce({ check_runs: [check1, check2] });
+  const res = await inspectPr(item, "demo", api);
+  expect(res.status).toBe("unavailable");
+  expect(res.reason).toBe("Ambiguous or incomplete GitHub check list");
 });
 it("rejects a changed head during verification", async () => {
   const api = vi.fn().mockResolvedValueOnce(pr).mockResolvedValueOnce({ check_runs: [check] }).mockResolvedValueOnce({ head: { sha: "changed" } });
