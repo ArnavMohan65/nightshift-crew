@@ -1,0 +1,168 @@
+{
+  "shiftId": "zod-pilot-wave3b",
+  "startedAt": "2026-12-20T08:19:58.028Z",
+  "updatedAt": "2026-12-20T08:23:44.179Z",
+  "status": "completed",
+  "projectKey": "ArnavMohan65_zod-pilot",
+  "targetRepoPath": "/home/mohit/projects/sonarshift-zod-pilot/target",
+  "model": "gemini:gemini-3.5-flash",
+  "dryRun": false,
+  "issues": {
+    "AaKOYPDCJ7EgO8WEgFJu": {
+      "issueKey": "AaKOYPDCJ7EgO8WEgFJu",
+      "rule": "typescript:S6544",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "filePath": "src/v4/core/schemas.ts",
+      "line": 273,
+      "message": "Expected non-Promise value in a boolean conditional.",
+      "threadId": "zod-pilot-wave3b-issue-AaKOYPDCJ7EgO8WEgFJu",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/classic/tests/refine.test.ts",
+        "src/v4/core/schemas.ts"
+      ],
+      "diffAddedLines": 39,
+      "diffDeletedLines": 2,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "The patch fixes SonarQube rule typescript:S6544 by replacing implicit boolean checks on `asyncResult` (a Promise instance) with explicit `asyncResult !== undefined` checks in `src/v4/core/schemas.ts`. All 2103 tests pass, secret scans are clean, and blast radius checks succeeded.",
+      "startedAt": "2026-12-20T08:20:00.379Z",
+      "updatedAt": "2026-12-20T08:23:41.420Z",
+      "lessonsRecalled": 1,
+      "analysis": {
+        "sha": "a8d911f40ef90b6405d4db85a4d777f4f28d9973",
+        "checkedAt": "2026-12-20T08:23:42.857Z",
+        "status": "unavailable",
+        "reason": "No unique SonarCloud analysis for PR"
+      },
+      "branchName": "nightshift/sonar-aakoypdcj7ego8wegfju",
+      "commitSha": "a8d911f40ef90b6405d4db85a4d777f4f28d9973",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/7",
+      "completedAt": "2026-12-20T08:23:41.420Z"
+    }
+  },
+  "crashRecoveries": [],
+  "cyclesCompleted": 1,
+  "totalTirionInvocations": 1,
+  "totalTestsRun": 1,
+  "deadlineAt": "2026-12-20T08:34:58.028Z",
+  "idleReview": "off",
+  "createPullRequests": true,
+  "baseBranch": "main",
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-20T08:20:00.373Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 7,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 197,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 208
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-20T08:23:42.857Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 7,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 197,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 208
+  },
+  "endedAt": "2026-12-20T08:23:44.179Z"
+}

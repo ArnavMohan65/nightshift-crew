@@ -1,0 +1,87 @@
+{
+  "shiftId": "zod-pilot-wave1",
+  "startedAt": "2026-12-19T14:21:13.059Z",
+  "updatedAt": "2026-12-19T14:29:11.313Z",
+  "status": "completed",
+  "projectKey": "ArnavMohan65_zod-pilot",
+  "targetRepoPath": "/home/mohit/projects/sonarshift-zod-pilot/target",
+  "model": "gemini:gemini-3.5-flash",
+  "dryRun": false,
+  "issues": {
+    "AaKOYPClJ7EgO8WEgFJt": {
+      "issueKey": "AaKOYPClJ7EgO8WEgFJt",
+      "rule": "typescript:S7737",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "filePath": "src/v4/core/json-schema-generator.ts",
+      "line": 104,
+      "message": "Do not use an object literal as default for parameter `_params`.",
+      "threadId": "zod-pilot-wave1-issue-AaKOYPClJ7EgO8WEgFJt",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/classic/tests/to-json-schema.test.ts",
+        "src/v4/core/json-schema-generator.ts",
+        "src/v4/core/to-json-schema.ts"
+      ],
+      "diffAddedLines": 23,
+      "diffDeletedLines": 2,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Fixed SonarQube code smell typescript:S7737 by replacing inline object literal parameter defaults with frozen module-level default objects in json-schema-generator.ts and to-json-schema.ts. Includes unit test coverage, all 2100 tests pass, secrets are clean, and blast radius checks pass.",
+      "startedAt": "2026-12-19T14:21:14.417Z",
+      "updatedAt": "2026-12-19T14:24:06.277Z",
+      "lessonsRecalled": 0,
+      "analysis": {
+        "sha": "746e26dc6a814bcc3063200b388852ce4e7fb563",
+        "checkedAt": "2026-12-19T14:29:10.127Z",
+        "status": "unavailable",
+        "reason": "No unique SonarCloud analysis for PR"
+      },
+      "branchName": "nightshift/sonar-aakoypclj7ego8wegfjt",
+      "commitSha": "746e26dc6a814bcc3063200b388852ce4e7fb563",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/1",
+      "completedAt": "2026-12-19T14:24:06.277Z"
+    }
+  },
+  "crashRecoveries": [],
+  "cyclesCompleted": 2,
+  "totalTirionInvocations": 1,
+  "totalTestsRun": 1,
+  "deadlineAt": "2026-12-19T20:21:13.059Z",
+  "idleReview": "off",
+  "createPullRequests": true,
+  "baseBranch": "main",
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-19T14:21:14.411Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "NONE",
+    "conditions": [],
+    "metrics": {
+      "bugs": 9,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 200,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 213
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-19T14:29:10.126Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "NONE",
+    "conditions": [],
+    "metrics": {
+      "bugs": 9,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 200,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 213
+  },
+  "endedAt": "2026-12-19T14:29:11.313Z"
+}

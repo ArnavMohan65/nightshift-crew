@@ -1,0 +1,94 @@
+{
+  "shiftId": "zod-pilot-wave1",
+  "projectKey": "ArnavMohan65_zod-pilot",
+  "status": "completed",
+  "startedAt": "2026-12-19T14:21:13.059Z",
+  "endedAt": "2026-12-19T14:29:11.313Z",
+  "duration": "7m 58s",
+  "executiveBrief": "Overnight shift `zod-pilot-wave1` completed 2 cycles with zero crash recoveries and opened exactly 1 new pull request (PR #1) addressing minor code smell `typescript:S7737`. Cloud check status for PR #1 is currently marked as unavailable, and no existing PR reviews were updated or processed. The SonarQube quality gate remained at `NONE`, with metrics unchanged at 9 bugs, 4 vulnerabilities, 200 code smells, and 15.1% duplicated line density (no findings have been merged or resolved). Engineers should inspect PR #1 first to manually trigger and verify the missing cloud CI checks.",
+  "counts": {
+    "reviewFailures": 0,
+    "reviewedPrs": 0,
+    "reviewedCloudPassed": 0,
+    "conflictPairs": 0,
+    "cloudPassed": 0,
+    "scanFailures": 0,
+    "shipped": 1,
+    "escalated": 0,
+    "inProgress": 0,
+    "cyclesCompleted": 2,
+    "tirionInvocations": 1,
+    "testsRun": 1,
+    "crashRecoveries": 0
+  },
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-19T14:21:14.411Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "NONE",
+    "conditions": [],
+    "metrics": {
+      "bugs": 9,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 200,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 213
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-19T14:29:10.126Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "NONE",
+    "conditions": [],
+    "metrics": {
+      "bugs": 9,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 200,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 213
+  },
+  "shipped": [
+    {
+      "issueKey": "AaKOYPClJ7EgO8WEgFJt",
+      "rule": "typescript:S7737",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "filePath": "src/v4/core/json-schema-generator.ts",
+      "line": 104,
+      "message": "Do not use an object literal as default for parameter `_params`.",
+      "threadId": "zod-pilot-wave1-issue-AaKOYPClJ7EgO8WEgFJt",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/classic/tests/to-json-schema.test.ts",
+        "src/v4/core/json-schema-generator.ts",
+        "src/v4/core/to-json-schema.ts"
+      ],
+      "diffAddedLines": 23,
+      "diffDeletedLines": 2,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Fixed SonarQube code smell typescript:S7737 by replacing inline object literal parameter defaults with frozen module-level default objects in json-schema-generator.ts and to-json-schema.ts. Includes unit test coverage, all 2100 tests pass, secrets are clean, and blast radius checks pass.",
+      "startedAt": "2026-12-19T14:21:14.417Z",
+      "updatedAt": "2026-12-19T14:24:06.277Z",
+      "lessonsRecalled": 0,
+      "analysis": {
+        "sha": "746e26dc6a814bcc3063200b388852ce4e7fb563",
+        "checkedAt": "2026-12-19T14:29:10.127Z",
+        "status": "unavailable",
+        "reason": "No unique SonarCloud analysis for PR"
+      },
+      "branchName": "nightshift/sonar-aakoypclj7ego8wegfjt",
+      "commitSha": "746e26dc6a814bcc3063200b388852ce4e7fb563",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/1",
+      "completedAt": "2026-12-19T14:24:06.277Z"
+    }
+  ],
+  "escalated": [],
+  "crashRecoveries": []
+}

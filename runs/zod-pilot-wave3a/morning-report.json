@@ -1,0 +1,175 @@
+{
+  "shiftId": "zod-pilot-wave3a",
+  "projectKey": "ArnavMohan65_zod-pilot",
+  "status": "completed",
+  "startedAt": "2026-12-20T08:14:47.036Z",
+  "endedAt": "2026-12-20T08:17:41.693Z",
+  "duration": "2m 54s",
+  "executiveBrief": "Overnight shift `zod-pilot-wave3a` completed 1 cycle with 0 crash recoveries, opening exactly 1 new PR (PR #6) to remediate critical bug finding `AaKOYPDCJ7EgO8WEgFJw` (`typescript:S4335`). Because automated cloud checks for PR #6 are currently listed as unavailable, no local approval is final, no PRs were merged, and no findings have been resolved in the cloud baseline yet. The SonarQube quality gate remained at \"OK\", with final metrics unchanged from the baseline at 7 bugs, 4 vulnerabilities, 197 code smells, and a 15.1% duplication density. Engineers should inspect PR #6 first to run and verify cloud checks manually.",
+  "counts": {
+    "reviewFailures": 0,
+    "reviewedPrs": 0,
+    "reviewedCloudPassed": 0,
+    "conflictPairs": 0,
+    "cloudPassed": 0,
+    "scanFailures": 0,
+    "shipped": 1,
+    "escalated": 0,
+    "inProgress": 0,
+    "cyclesCompleted": 1,
+    "tirionInvocations": 1,
+    "testsRun": 1,
+    "crashRecoveries": 0
+  },
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-20T08:14:48.466Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 7,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 197,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 208
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-20T08:17:40.294Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 7,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 197,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 208
+  },
+  "shipped": [
+    {
+      "issueKey": "AaKOYPDCJ7EgO8WEgFJw",
+      "rule": "typescript:S4335",
+      "severity": "CRITICAL",
+      "type": "BUG",
+      "filePath": "src/v4/core/schemas.ts",
+      "line": 3635,
+      "message": "Remove this type without members or change this type intersection.",
+      "threadId": "zod-pilot-wave3a-issue-AaKOYPDCJ7EgO8WEgFJw",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/classic/tests/enum.test.ts",
+        "src/v4/core/schemas.ts"
+      ],
+      "diffAddedLines": 10,
+      "diffDeletedLines": 2,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Successfully resolved SonarQube typescript:S4335 by removing redundant `& {}` empty object type intersections from `$InferEnumOutput` and `$InferEnumInput`. All 2103 tests passed across 134 test files, secrets are clean, and blast radius checks passed.",
+      "startedAt": "2026-12-20T08:14:48.472Z",
+      "updatedAt": "2026-12-20T08:17:38.868Z",
+      "lessonsRecalled": 0,
+      "analysis": {
+        "sha": "0d742aaddd34f383813e2061918cf764fcf89437",
+        "checkedAt": "2026-12-20T08:17:40.295Z",
+        "status": "unavailable",
+        "reason": "SonarCloud omitted commit SHA"
+      },
+      "branchName": "nightshift/sonar-aakoypdcj7ego8wegfjw",
+      "commitSha": "0d742aaddd34f383813e2061918cf764fcf89437",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/6",
+      "completedAt": "2026-12-20T08:17:38.868Z"
+    }
+  ],
+  "escalated": [],
+  "crashRecoveries": []
+}

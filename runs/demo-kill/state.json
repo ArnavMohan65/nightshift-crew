@@ -1,0 +1,171 @@
+{
+  "shiftId": "demo-kill",
+  "startedAt": "2026-12-23T16:09:33.916Z",
+  "updatedAt": "2026-12-23T16:14:09.958Z",
+  "status": "completed",
+  "projectKey": "ArnavMohan65_nightshift-demo-target",
+  "targetRepoPath": "/home/mohit/sonarshift-demo-160116/target",
+  "model": "gemini:gemini-3.5-flash",
+  "dryRun": true,
+  "issues": {
+    "AaKEAWH4FkI6YQwgFDBV": {
+      "issueKey": "AaKEAWH4FkI6YQwgFDBV",
+      "rule": "javascript:S4790",
+      "severity": "CRITICAL",
+      "type": "VULNERABILITY",
+      "filePath": "src/crypto.js",
+      "line": 5,
+      "message": "Make sure this weak hash algorithm is not used in a sensitive context here.",
+      "threadId": "demo-kill-issue-AaKEAWH4FkI6YQwgFDBV",
+      "status": "verified_local",
+      "attempts": 1,
+      "changedFiles": [
+        "src/crypto.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 5,
+      "diffDeletedLines": 4,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Replaced weak MD5 hashing algorithm with SHA-256 in src/crypto.js to remediate S4790. All 20 tests pass, secrets scan is clean, and blast radius check passed.",
+      "startedAt": "2026-12-23T16:09:34.757Z",
+      "updatedAt": "2026-12-23T16:14:09.150Z",
+      "lessonsRecalled": 0,
+      "branchName": "nightshift/sonar-aakeawh4fki6yqwgfdbv",
+      "commitSha": "2fa14054750bf2bc863c58eb78f651fe88e6a1d5",
+      "riskFlags": [
+        "check digest compatibility"
+      ],
+      "completedAt": "2026-12-23T16:14:09.150Z"
+    }
+  },
+  "crashRecoveries": [
+    {
+      "detectedAt": "2026-12-23T16:13:51.214Z",
+      "resumedThreadId": "demo-kill-issue-AaKEAWH4FkI6YQwgFDBV",
+      "previouslyCompletedCount": 0,
+      "note": "Recovered interrupted shift; resuming Omega checkpoint thread demo-kill-issue-AaKEAWH4FkI6YQwgFDBV and skipping 0 finished issue(s)."
+    }
+  ],
+  "cyclesCompleted": 1,
+  "totalTirionInvocations": 1,
+  "totalTestsRun": 1,
+  "deadlineAt": "2026-12-23T22:09:33.916Z",
+  "idleReview": "off",
+  "createPullRequests": false,
+  "baseBranch": "main",
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-23T16:09:34.743Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 1,
+      "vulnerabilities": 5,
+      "securityHotspots": 0,
+      "codeSmells": 0,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 6
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-23T16:14:09.957Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 1,
+      "vulnerabilities": 5,
+      "securityHotspots": 0,
+      "codeSmells": 0,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 6
+  },
+  "endedAt": "2026-12-23T16:14:09.958Z"
+}

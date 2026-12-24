@@ -1,0 +1,32 @@
+{
+  "key": "ArnavMohan65_zod-pilot",
+  "local": "ea22baf5c8560df7eb03fbdf83ee66329d98be55",
+  "analysis": "524fc4d4-15bc-496b-8d52-2a2d3a4e8cf2",
+  "date": "2026-12-19T12:56:49+0000",
+  "revision": "ea22baf5c8560df7eb03fbdf83ee66329d98be55",
+  "gate": "NONE",
+  "openSmells": 200,
+  "candidates": [
+    {
+      "id": "AaKOYPClJ7EgO8WEgFJt",
+      "rule": "typescript:S7737",
+      "file": "src/v4/core/json-schema-generator.ts",
+      "line": 104,
+      "severity": "MINOR"
+    },
+    {
+      "id": "AaKOYPDRJ7EgO8WEgFJ1",
+      "rule": "typescript:S7737",
+      "file": "src/v4/core/to-json-schema.ts",
+      "line": 216,
+      "severity": "MINOR"
+    },
+    {
+      "id": "AaKOYPDMJ7EgO8WEgFJ0",
+      "rule": "typescript:S8786",
+      "file": "src/v4/core/util.ts",
+      "line": 506,
+      "severity": "MAJOR"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "shiftId": "demo-kill",
+  "projectKey": "ArnavMohan65_nightshift-demo-target",
+  "status": "completed",
+  "startedAt": "2026-12-23T16:09:33.916Z",
+  "endedAt": "2026-12-23T16:14:09.958Z",
+  "duration": "4m 36s",
+  "executiveBrief": "During overnight shift `demo-kill` for project `ArnavMohan65_nightshift-demo-target`, 0 new PRs were opened and 0 existing PR reviews were updated. One critical vulnerability (`javascript:S4790`, issue `AaKEAWH4FkI6YQwgFDBV`) achieved local verification (`verified_local`), though its cloud check remains unverified and no findings have been merged or resolved. The SonarQube quality gate remains at ERROR with baseline metrics unchanged at 1 bug and 5 vulnerabilities. Engineers should first inspect the 1 crash-recovery event logged during the single completed cycle and validate the unverified cloud check for the locally approved issue.",
+  "counts": {
+    "reviewFailures": 0,
+    "reviewedPrs": 0,
+    "reviewedCloudPassed": 0,
+    "conflictPairs": 0,
+    "cloudPassed": 0,
+    "mergeReady": 0,
+    "mergeHeld": 0,
+    "scanFailures": 0,
+    "shipped": 1,
+    "escalated": 0,
+    "inProgress": 0,
+    "cyclesCompleted": 1,
+    "tirionInvocations": 1,
+    "testsRun": 1,
+    "crashRecoveries": 1
+  },
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-23T16:09:34.743Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 1,
+      "vulnerabilities": 5,
+      "securityHotspots": 0,
+      "codeSmells": 0,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 6
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-23T16:14:09.957Z",
+    "projectKey": "ArnavMohan65_nightshift-demo-target",
+    "qualityGateStatus": "ERROR",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 1,
+      "vulnerabilities": 5,
+      "securityHotspots": 0,
+      "codeSmells": 0,
+      "duplicatedLinesDensity": 0
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 6
+  },
+  "shipped": [
+    {
+      "issueKey": "AaKEAWH4FkI6YQwgFDBV",
+      "rule": "javascript:S4790",
+      "severity": "CRITICAL",
+      "type": "VULNERABILITY",
+      "filePath": "src/crypto.js",
+      "line": 5,
+      "message": "Make sure this weak hash algorithm is not used in a sensitive context here.",
+      "threadId": "demo-kill-issue-AaKEAWH4FkI6YQwgFDBV",
+      "status": "verified_local",
+      "attempts": 1,
+      "changedFiles": [
+        "src/crypto.js",
+        "tests/ledger.test.js"
+      ],
+      "diffAddedLines": 5,
+      "diffDeletedLines": 4,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Replaced weak MD5 hashing algorithm with SHA-256 in src/crypto.js to remediate S4790. All 20 tests pass, secrets scan is clean, and blast radius check passed.",
+      "startedAt": "2026-12-23T16:09:34.757Z",
+      "updatedAt": "2026-12-23T16:14:09.150Z",
+      "lessonsRecalled": 0,
+      "branchName": "nightshift/sonar-aakeawh4fki6yqwgfdbv",
+      "commitSha": "2fa14054750bf2bc863c58eb78f651fe88e6a1d5",
+      "riskFlags": [
+        "check digest compatibility"
+      ],
+      "completedAt": "2026-12-23T16:14:09.150Z"
+    }
+  ],
+  "escalated": [],
+  "crashRecoveries": [
+    {
+      "detectedAt": "2026-12-23T16:13:51.214Z",
+      "resumedThreadId": "demo-kill-issue-AaKEAWH4FkI6YQwgFDBV",
+      "previouslyCompletedCount": 0,
+      "note": "Recovered interrupted shift; resuming Omega checkpoint thread demo-kill-issue-AaKEAWH4FkI6YQwgFDBV and skipping 0 finished issue(s)."
+    }
+  ]
+}

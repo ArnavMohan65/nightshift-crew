@@ -1,0 +1,12 @@
+[2026-12-23T16:09:33.974Z] [INFO] [shift_start] Started overnight shift demo-kill
+[2026-12-23T16:09:33.975Z] [INFO] [scan_sonar] Cycle 1: polling SonarQube backlog
+[2026-12-23T16:09:34.756Z] [INFO] [issue_selected] Selected CRITICAL VULNERABILITY (javascript:S4790) in src/crypto.js (issue=AaKEAWH4FkI6YQwgFDBV thread=demo-kill-issue-AaKEAWH4FkI6YQwgFDBV)
+[2026-12-23T16:09:42.743Z] [INFO] [prepare_branch] Prepared isolated worktree on branch nightshift/sonar-aakeawh4fki6yqwgfdbv (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-23T16:09:42.749Z] [INFO] [tirion_solver] Launching Tirion headless worker (attempt 1) (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-23T16:11:42.026Z] [INFO] [tirion_solver] Tirion exited with code 0 (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-23T16:11:42.031Z] [INFO] [verification_pause] Pausing before verification of attempt 1 (PID 248934) (issue=AaKEAWH4FkI6YQwgFDBV thread=demo-kill-issue-AaKEAWH4FkI6YQwgFDBV)
+[2026-12-23T16:13:51.214Z] [WARN] [crash_recovery] Recovered interrupted shift; resuming Omega checkpoint thread demo-kill-issue-AaKEAWH4FkI6YQwgFDBV and skipping 0 finished issue(s).
+[2026-12-23T16:13:53.620Z] [INFO] [verify_gate] Verification gate complete (tests=true, secrets=true, blastRadius=true) (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-23T16:14:09.078Z] [INFO] [verifier_decision] Verifier decided APPROVED (confidence=HIGH, attempt=1/2) (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-23T16:14:09.119Z] [INFO] [publish_pr] Verified & committed locally on branch nightshift/sonar-aakeawh4fki6yqwgfdbv (2fa14054) (issue=AaKEAWH4FkI6YQwgFDBV)
+[2026-12-23T16:14:17.731Z] [INFO] [shift_end] Shift demo-kill finished with status=completed

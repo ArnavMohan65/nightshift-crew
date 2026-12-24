@@ -1,0 +1,168 @@
+{
+  "shiftId": "zod-pilot-wave3c",
+  "startedAt": "2026-12-20T08:25:23.515Z",
+  "updatedAt": "2026-12-20T08:28:41.614Z",
+  "status": "completed",
+  "projectKey": "ArnavMohan65_zod-pilot",
+  "targetRepoPath": "/home/mohit/projects/sonarshift-zod-pilot/target",
+  "model": "gemini:gemini-3.5-flash",
+  "dryRun": false,
+  "issues": {
+    "AaKOYPDCJ7EgO8WEgFJv": {
+      "issueKey": "AaKOYPDCJ7EgO8WEgFJv",
+      "rule": "typescript:S9383",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "filePath": "src/v4/core/schemas.ts",
+      "line": 1859,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "threadId": "zod-pilot-wave3c-issue-AaKOYPDCJ7EgO8WEgFJv",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/classic/tests/array.test.ts",
+        "src/v4/core/schemas.ts"
+      ],
+      "diffAddedLines": 18,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Tirion resolved SonarQube rule typescript:S9383 by explicitly marking the unawaited promise returned by `ch._zod.check(...)` with the `void` operator in `src/v4/core/schemas.ts`. This directly addresses the floating promise warning without modifying runtime control flow, public return types, or data structures. All 2103 unit tests passed, secret scan is clean, and blast radius checks passed.",
+      "startedAt": "2026-12-20T08:25:25.262Z",
+      "updatedAt": "2026-12-20T08:28:38.718Z",
+      "lessonsRecalled": 2,
+      "analysis": {
+        "sha": "4a06fca6c0c3d829be7d41085158c9d78930c7b3",
+        "checkedAt": "2026-12-20T08:28:40.226Z",
+        "status": "unavailable",
+        "reason": "SonarCloud omitted commit SHA"
+      },
+      "branchName": "nightshift/sonar-aakoypdcj7ego8wegfjv",
+      "commitSha": "4a06fca6c0c3d829be7d41085158c9d78930c7b3",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/8",
+      "completedAt": "2026-12-20T08:28:38.718Z"
+    }
+  },
+  "crashRecoveries": [],
+  "cyclesCompleted": 1,
+  "totalTirionInvocations": 1,
+  "totalTestsRun": 1,
+  "deadlineAt": "2026-12-20T08:40:23.515Z",
+  "idleReview": "off",
+  "createPullRequests": true,
+  "baseBranch": "main",
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-20T08:25:25.256Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 7,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 197,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 208
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-20T08:28:40.226Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 7,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 197,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 208
+  },
+  "endedAt": "2026-12-20T08:28:41.614Z"
+}

@@ -1,0 +1,279 @@
+{
+  "shiftId": "zod-pilot-wave2",
+  "startedAt": "2026-12-19T14:48:30.723Z",
+  "updatedAt": "2026-12-19T15:02:07.664Z",
+  "status": "completed",
+  "projectKey": "ArnavMohan65_zod-pilot",
+  "targetRepoPath": "/home/mohit/projects/sonarshift-zod-pilot/target",
+  "model": "gemini:gemini-3.5-flash",
+  "dryRun": false,
+  "issues": {
+    "AaKOYPDgJ7EgO8WEgFJ2": {
+      "issueKey": "AaKOYPDgJ7EgO8WEgFJ2",
+      "rule": "typescript:S1523",
+      "severity": "CRITICAL",
+      "type": "VULNERABILITY",
+      "filePath": "src/v4/core/compile.ts",
+      "line": 274,
+      "message": "Make sure that this dynamic injection or execution of code is safe.",
+      "threadId": "zod-pilot-wave2-issue-AaKOYPDgJ7EgO8WEgFJ2",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/core/compile.ts",
+        "src/v4/core/tests/compile.test.ts"
+      ],
+      "diffAddedLines": 19,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "The remediation safely mitigates dynamic code injection (S1523) by validating constant identifiers against a strict JS identifier regex, properly escaping property keys via util.esc and addConstant, and enforcing jitless/CSP checks. All 2,101 tests pass cleanly with zero blast-radius violations.",
+      "startedAt": "2026-12-19T14:48:32.224Z",
+      "updatedAt": "2026-12-19T14:53:12.054Z",
+      "lessonsRecalled": 0,
+      "analysis": {
+        "sha": "b733d93ca977739e2d8082b412aabb8bb1f9197d",
+        "checkedAt": "2026-12-19T15:01:59.199Z",
+        "status": "passed",
+        "source": "SonarCloud",
+        "details": "https://github.com/ArnavMohan65/zod-pilot/pull/2",
+        "findings": []
+      },
+      "branchName": "nightshift/sonar-aakoypdgj7ego8wegfj2",
+      "commitSha": "b733d93ca977739e2d8082b412aabb8bb1f9197d",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/2",
+      "completedAt": "2026-12-19T14:53:12.054Z"
+    },
+    "AaKOYPBvJ7EgO8WEgFJj": {
+      "issueKey": "AaKOYPBvJ7EgO8WEgFJj",
+      "rule": "typescript:S2871",
+      "severity": "CRITICAL",
+      "type": "BUG",
+      "filePath": "src/v4/classic/from-json-schema.ts",
+      "line": 243,
+      "message": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "threadId": "zod-pilot-wave2-issue-AaKOYPBvJ7EgO8WEgFJj",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/classic/from-json-schema.ts",
+        "src/v4/classic/tests/from-json-schema.test.ts"
+      ],
+      "diffAddedLines": 8,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "The patch correctly resolves Sonar rule typescript:S2871 by passing a compare function using String.prototype.localeCompare to Object.keys(...).sort() in canonicalKey. All 2,101 tests passed, secrets scan is clean, and blast radius checks succeeded without breaking public contracts or stored data formats.",
+      "startedAt": "2026-12-19T14:53:29.750Z",
+      "updatedAt": "2026-12-19T14:55:42.823Z",
+      "lessonsRecalled": 0,
+      "analysis": {
+        "sha": "7f5ce928d7672d37cb0e637436ccf3640e8227f3",
+        "checkedAt": "2026-12-19T15:02:01.563Z",
+        "status": "passed",
+        "source": "SonarCloud",
+        "details": "https://github.com/ArnavMohan65/zod-pilot/pull/3",
+        "findings": []
+      },
+      "branchName": "nightshift/sonar-aakoypbvj7ego8wegfjj",
+      "commitSha": "7f5ce928d7672d37cb0e637436ccf3640e8227f3",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/3",
+      "completedAt": "2026-12-19T14:55:42.823Z"
+    },
+    "AaKOYPB8J7EgO8WEgFJk": {
+      "issueKey": "AaKOYPB8J7EgO8WEgFJk",
+      "rule": "typescript:S3923",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "filePath": "src/v4/locales/he.ts",
+      "line": 191,
+      "message": "This conditional operation returns the same value whether the condition is \"true\" or \"false\".",
+      "threadId": "zod-pilot-wave2-issue-AaKOYPB8J7EgO8WEgFJk",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/core/tests/locales/he.test.ts",
+        "src/v4/locales/he.ts"
+      ],
+      "diffAddedLines": 10,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "Resolved S3923 redundant conditional in src/v4/locales/he.ts by simplifying an identical ternary branch ('issue.origin === \"set\" ? \"...\" : \"...\"') into a single string literal, preserving exact existing runtime behavior.",
+      "startedAt": "2026-12-19T14:56:03.845Z",
+      "updatedAt": "2026-12-19T14:58:15.908Z",
+      "lessonsRecalled": 0,
+      "analysis": {
+        "sha": "773977e44a3098caa2d326681a3bc81ac05386b9",
+        "checkedAt": "2026-12-19T15:02:04.360Z",
+        "status": "passed",
+        "source": "SonarCloud",
+        "details": "https://github.com/ArnavMohan65/zod-pilot/pull/4",
+        "findings": []
+      },
+      "branchName": "nightshift/sonar-aakoypb8j7ego8wegfjk",
+      "commitSha": "773977e44a3098caa2d326681a3bc81ac05386b9",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/4",
+      "completedAt": "2026-12-19T14:58:15.908Z"
+    },
+    "AaKOYPDMJ7EgO8WEgFJ0": {
+      "issueKey": "AaKOYPDMJ7EgO8WEgFJ0",
+      "rule": "typescript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "filePath": "src/v4/core/util.ts",
+      "line": 506,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "threadId": "zod-pilot-wave2-issue-AaKOYPDMJ7EgO8WEgFJ0",
+      "status": "pr_opened",
+      "attempts": 1,
+      "changedFiles": [
+        "src/v4/classic/tests/string.test.ts",
+        "src/v4/core/util.ts"
+      ],
+      "diffAddedLines": 14,
+      "diffDeletedLines": 1,
+      "vortexUsed": false,
+      "testsPassed": true,
+      "secretsClean": true,
+      "summary": "The patch resolves SonarQube rule typescript:S8786 by replacing the backtracking regex `/^-+|-+$/g` in `slugify` with two linear single-dash replacements (`.replace(/^-/, '').replace(/-$/, '')`). Because the preceding regex (`/[\\s_-]+/g`) already collapses all consecutive whitespace/dashes into a single dash, replacing single leading/trailing dashes is behaviorally identical and eliminates backtracking. All 2,100 tests pass, secrets are clean, and blast radius check passed.",
+      "startedAt": "2026-12-19T14:58:38.139Z",
+      "updatedAt": "2026-12-19T15:01:57.411Z",
+      "lessonsRecalled": 0,
+      "analysis": {
+        "sha": "da18273e1e857ef35250e9e312de54a6b88d4214",
+        "checkedAt": "2026-12-19T15:02:06.608Z",
+        "status": "unavailable",
+        "reason": "SonarCloud omitted commit SHA"
+      },
+      "branchName": "nightshift/sonar-aakoypdmj7ego8wegfj0",
+      "commitSha": "da18273e1e857ef35250e9e312de54a6b88d4214",
+      "prUrl": "https://github.com/ArnavMohan65/zod-pilot/pull/5",
+      "completedAt": "2026-12-19T15:01:57.411Z"
+    }
+  },
+  "crashRecoveries": [],
+  "cyclesCompleted": 4,
+  "totalTirionInvocations": 4,
+  "totalTestsRun": 4,
+  "deadlineAt": "2026-12-19T15:18:30.723Z",
+  "idleReview": "off",
+  "createPullRequests": true,
+  "baseBranch": "main",
+  "baselineSnapshot": {
+    "capturedAt": "2026-12-19T14:48:32.218Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 9,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 198,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 211
+  },
+  "finalSnapshot": {
+    "capturedAt": "2026-12-19T15:01:59.199Z",
+    "projectKey": "ArnavMohan65_zod-pilot",
+    "qualityGateStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "metrics": {
+      "bugs": 9,
+      "vulnerabilities": 4,
+      "securityHotspots": 0,
+      "codeSmells": 198,
+      "duplicatedLinesDensity": 15.1
+    },
+    "hotspotsUnavailable": false,
+    "openIssueCount": 211
+  },
+  "endedAt": "2026-12-19T15:02:07.664Z"
+}
