@@ -92,7 +92,136 @@ describe("nextGateAction pure decision function", () => {
   });
 });
 
-describe("applyMergeGate error handling and resilience", () => {
+describe("applyMergeGate execution and state transitions", () => {
+  it("returns a ready PR with risk flags to draft before holding it", async () => {
+    const state: ShiftState = {
+      shiftId: "test-shift",
+      startedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      status: "running",
+      projectKey: "test",
+      targetRepoPath: "/tmp",
+      model: "echo",
+      dryRun: false,
+      issues: {
+        "ISSUE-1": {
+          issueKey: "ISSUE-1",
+          rule: "rule1",
+          severity: "MAJOR",
+          type: "BUG",
+          filePath: "src/a.ts",
+          message: "msg",
+          threadId: "t1",
+          status: "pr_opened",
+          prUrl: "https://github.com/org/repo/pull/1",
+          commitSha: "sha1",
+          riskFlags: ["pricing risk"],
+          mergeGate: "ready",
+          analysis: { status: "passed", sha: "sha1", checkedAt: "now" },
+          attempts: 1,
+          changedFiles: ["src/a.ts"],
+          diffAddedLines: 1,
+          diffDeletedLines: 0,
+          vortexUsed: false,
+          testsPassed: true,
+          secretsClean: true,
+          summary: "summary",
+          startedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }
+      },
+      crashRecoveries: [],
+      cyclesCompleted: 1,
+      totalTirionInvocations: 1,
+      totalTestsRun: 1
+    };
+
+    const store = {
+      saveState: vi.fn(),
+      log: vi.fn()
+    } as unknown as ShiftStore;
+
+    const callOrder: string[] = [];
+    const gate: MergeGatePort = {
+      markReady: vi.fn(),
+      markDraft: vi.fn().mockImplementation(async () => {
+        callOrder.push("markDraft");
+      }),
+      hold: vi.fn().mockImplementation(async () => {
+        callOrder.push("hold");
+      })
+    };
+
+    await applyMergeGate(state, store, gate);
+
+    expect(gate.markDraft).toHaveBeenCalledWith("https://github.com/org/repo/pull/1");
+    expect(gate.hold).toHaveBeenCalledWith("https://github.com/org/repo/pull/1", ["pricing risk"]);
+    expect(callOrder).toEqual(["markDraft", "hold"]);
+    expect(state.issues["ISSUE-1"]?.mergeGate).toBe("hold");
+  });
+
+  it("returns a ready PR whose analysis fails to draft", async () => {
+    const state: ShiftState = {
+      shiftId: "test-shift",
+      startedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      status: "running",
+      projectKey: "test",
+      targetRepoPath: "/tmp",
+      model: "echo",
+      dryRun: false,
+      issues: {
+        "ISSUE-1": {
+          issueKey: "ISSUE-1",
+          rule: "rule1",
+          severity: "MAJOR",
+          type: "BUG",
+          filePath: "src/a.ts",
+          message: "msg",
+          threadId: "t1",
+          status: "pr_opened",
+          prUrl: "https://github.com/org/repo/pull/1",
+          commitSha: "sha1",
+          riskFlags: [],
+          mergeGate: "ready",
+          analysis: { status: "failed", sha: "sha1", checkedAt: "now" },
+          attempts: 1,
+          changedFiles: ["src/a.ts"],
+          diffAddedLines: 1,
+          diffDeletedLines: 0,
+          vortexUsed: false,
+          testsPassed: true,
+          secretsClean: true,
+          summary: "summary",
+          startedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }
+      },
+      crashRecoveries: [],
+      cyclesCompleted: 1,
+      totalTirionInvocations: 1,
+      totalTestsRun: 1
+    };
+
+    const store = {
+      saveState: vi.fn(),
+      log: vi.fn()
+    } as unknown as ShiftStore;
+
+    const gate: MergeGatePort = {
+      markReady: vi.fn(),
+      markDraft: vi.fn(),
+      hold: vi.fn()
+    };
+
+    await applyMergeGate(state, store, gate);
+
+    expect(gate.markDraft).toHaveBeenCalledWith("https://github.com/org/repo/pull/1");
+    expect(gate.hold).not.toHaveBeenCalled();
+    expect(gate.markReady).not.toHaveBeenCalled();
+    expect(state.issues["ISSUE-1"]?.mergeGate).toBe("draft");
+  });
+
   it("retries after a thrown error and continues with other issues", async () => {
     const state: ShiftState = {
       shiftId: "test-shift",
